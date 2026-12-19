@@ -395,7 +395,13 @@ pub async fn delete_tab(
             f.name
         )));
     }
+    let users = ctx.layout.tab_users(&f.name);
     ctx.layout.clear_tab(&f.name);
+    // Bookmark groups that were only on the layout for this tab go back to the bookmarks.
+    let services = other_groups(&st.store, "bookmarks");
+    for u in &users {
+        super::bookmarks::give_back(&mut ctx.layout, u, services.as_deref());
+    }
     let summary = format!("Deleted tab {}", q(&f.name));
     let id = save(&st, &ctx, &summary).await?;
     let board = match b {

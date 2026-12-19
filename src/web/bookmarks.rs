@@ -573,7 +573,13 @@ pub struct GroupForm {
 }
 
 /// Apply a posted tab to the layout entry of `name`. Returns whether the layout changed.
-fn apply_tab(layout: &mut Layout, name: &str, posted: &str) -> Result<bool, AppError> {
+/// `services` are the service group names, `None` when services.yaml can't be read.
+fn apply_tab(
+    layout: &mut Layout,
+    name: &str,
+    posted: &str,
+    services: Option<&[String]>,
+) -> Result<bool, AppError> {
     let current = layout.tab(name);
     let posted = posted.trim();
     if posted == current.as_deref().unwrap_or("") {
@@ -581,6 +587,7 @@ fn apply_tab(layout: &mut Layout, name: &str, posted: &str) -> Result<bool, AppE
     }
     if posted.is_empty() {
         layout.set_tab(name, None);
+        give_back(layout, name, services);
     } else {
         let t = layout
             .check_tab_name(posted, current.as_deref())
@@ -588,6 +595,17 @@ fn apply_tab(layout: &mut Layout, name: &str, posted: &str) -> Result<bool, AppE
         layout.set_tab(name, Some(t));
     }
     Ok(true)
+}
+
+/// Homepage shows a bookmark group that has a layout entry among the service
+/// groups. Once its tab is gone and nothing else is left in the entry, drop
+/// the entry so the group goes back to the bookmarks. An entry a service
+/// group of the same name uses stays, since it orders that service group; so
+/// does any entry when the service groups can't be read.
+pub(crate) fn give_back(layout: &mut Layout, name: &str, services: Option<&[String]>) {
+    if services.is_some_and(|s| !s.iter().any(|g| g == name)) {
+        layout.remove_if_empty(name);
+    }
 }
 
 #[derive(Deserialize, Default)]
@@ -621,7 +639,8 @@ pub async fn set_tab(
     // A bookmark group with a layout entry shows among the service groups.
     let had_entry = l.layout.get(&name).is_some();
     let old_tab = l.layout.tab(&name);
-    if apply_tab(&mut l.layout, &name, &f.tab)? {
+    let services = super::tabs::other_groups(&st.store, "bookmarks");
+    if apply_tab(&mut l.layout, &name, &f.tab, services.as_deref())? {
         let summary = match (l.layout.tab(&name), old_tab) {
             (Some(t), _) => format!("Moved bookmark group {} to tab {}", q(&name), q(&t)),
             (None, Some(o)) => format!("Removed bookmark group {} from tab {}", q(&name), q(&o)),
@@ -685,7 +704,8 @@ pub async fn save_group(
     }
     // The tab is read under the name the group has now.
     if tab_edited {
-        layout_changed |= apply_tab(&mut l.layout, &name, &posted)?;
+        let services = super::tabs::other_groups(&st.store, "bookmarks");
+        layout_changed |= apply_tab(&mut l.layout, &name, &posted, services.as_deref())?;
     }
     let summary = if renamed {
         format!("Renamed bookmark group {} to {}", q(&old), q(&name))

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-19
+
+### Fixed
+- A bookmark group taken off its tab (in its editor, or by deleting the tab) now goes back to the bookmarks. Before, it kept an empty entry in `settings.yaml` → `layout`, so Homepage still showed it apart, among the service groups. The entry is kept when it holds other settings, or when a service group of the same name uses it.
+
 ## [1.0.1] - 2026-12-18
 
 ### Changed
@@ -71,6 +76,7 @@ First public release, built for Homepage v2.10.0.
 #### Docker image
 - Multi-stage image on distroless, built for `linux/amd64` and `linux/arm64`, with a built-in `HEALTHCHECK`, `PUID`/`PGID` privilege drop.
 
-[Unreleased]: https://github.com/toorone/homepage-admin/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/toorone/homepage-admin/compare/v1.0.2...HEAD
+[1.0.2]: https://github.com/toorone/homepage-admin/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/toorone/homepage-admin/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/toorone/homepage-admin/releases/tag/v1.0.0

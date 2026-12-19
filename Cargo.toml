@@ -1,6 +1,6 @@
 [package]
 name = "homepage-admin"
-version = "1.0.1"
+version = "1.0.2"
 edition = "2021"
 description = "A web admin for the Homepage dashboard: edit services, bookmarks, widgets and settings in the browser instead of YAML"
 license = "MIT"

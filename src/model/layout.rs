@@ -169,6 +169,16 @@ impl Layout {
         self.entries.retain(|(k, _)| k != name);
     }
 
+    /// Remove the entry of `name` if it is an empty mapping. Returns whether
+    /// it did. A bare `name:` (null) that the user wrote is left alone.
+    pub fn remove_if_empty(&mut self, name: &str) -> bool {
+        if matches!(self.get(name), Some(Value::Mapping(m)) if m.is_empty()) {
+            self.remove(name);
+            return true;
+        }
+        false
+    }
+
     /// Rewrite the entries named in `order` into `order`'s relative sequence,
     /// each slot being one that such an entry already held. Other entries
     /// stay where they are; names not in the layout are not added.

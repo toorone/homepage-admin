@@ -1045,3 +1045,103 @@ async fn bookmark_group_panel_offers_tab_choices_and_new_tab() {
     let name = layout(&t).tabs();
     assert!(name.iter().any(|n| n == "Reading"), "{name:?}");
 }
+
+// Homepage shows a bookmark group with a layout entry among the service
+// groups. Taking it off its tab must give it back to the bookmarks.
+
+async fn bookmark_tab(t: &TestApp, path: &str, tab: &str) -> StatusCode {
+    let hb = hash(t, "bookmarks.yaml");
+    post_t(
+        t,
+        "/bookmarks/groups/tab",
+        &[("path", path), ("tab", tab), ("hash_bookmarks", &hb)],
+    )
+    .await
+    .0
+}
+
+#[tokio::test]
+async fn bookmark_group_taken_off_its_tab_goes_back_to_the_bookmarks() {
+    let t = app();
+    let before = read(&t, "settings.yaml");
+    assert_eq!(bookmark_tab(&t, "1", "One").await, StatusCode::OK);
+    assert_eq!(layout(&t).tab("Z").as_deref(), Some("One"));
+    assert_eq!(bookmark_tab(&t, "1", "").await, StatusCode::OK);
+    assert!(layout(&t).get("Z").is_none(), "{:?}", layout(&t).names());
+    assert_eq!(read(&t, "settings.yaml"), before);
+}
+
+#[tokio::test]
+async fn bookmark_group_editor_taking_the_tab_off_drops_the_empty_entry() {
+    let t = app_with("title: T\nlayout:\n  A:\n    tab: One\n  Z:\n    tab: One\n");
+    let (_, _, html) = get(&t.app, "/bookmarks/groups/edit?path=1").await;
+    let mut form = browser_form(&html);
+    set_fields(&mut form, "", "");
+    let pairs: Vec<(&str, &str)> = form.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+    let (s, _, _) = post(&t.app, "/bookmarks/groups/edit", &pairs).await;
+    assert_eq!(s, StatusCode::OK);
+    let l = layout(&t);
+    assert!(l.get("Z").is_none(), "{:?}", l.names());
+    assert_eq!(l.tab("A").as_deref(), Some("One"));
+}
+
+#[tokio::test]
+async fn bookmark_group_with_other_layout_keys_keeps_them_off_its_tab() {
+    let t = app_with("title: T\nlayout:\n  Z:\n    tab: One\n    columns: 3\n");
+    assert_eq!(bookmark_tab(&t, "1", "").await, StatusCode::OK);
+    let l = layout(&t);
+    let z = l.get("Z").unwrap().as_mapping().unwrap();
+    assert!(z.get("tab").is_none());
+    assert_eq!(z.get("columns").and_then(|v| v.as_i64()), Some(3));
+}
+
+#[tokio::test]
+async fn bookmark_group_sharing_a_service_groups_entry_keeps_it_off_its_tab() {
+    // A is both a service group and a bookmark group: the entry orders the service group.
+    let t = app();
+    assert_eq!(bookmark_tab(&t, "0", "").await, StatusCode::OK);
+    let l = layout(&t);
+    assert!(l.get("A").is_some(), "{:?}", l.names());
+    assert_eq!(l.tab("A"), None);
+    assert_eq!(l.names(), ["A", "B", "C"]);
+}
+
+#[tokio::test]
+async fn deleting_a_tab_gives_its_bookmark_groups_back_to_the_bookmarks() {
+    let t =
+        app_with("title: T\nlayout:\n  A:\n    tab: One\n  Z:\n    tab: One\n  B:\n    tab: Two\n");
+    let (s, _, _) = post_t(
+        &t,
+        "/tabs/delete",
+        &[("board", "bookmarks"), ("name", "One")],
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    let l = layout(&t);
+    // The service group keeps its (now empty) entry and its place; Z's goes.
+    assert_eq!(l.names(), ["A", "B"]);
+    assert_eq!(l.tab("A"), None);
+}
+
+#[tokio::test]
+async fn deleting_a_tab_keeps_a_bookmark_entry_it_cannot_check() {
+    // services.yaml unreadable: nothing is dropped, the tab still goes.
+    let t = test_app(
+        &[
+            ("services.yaml", "- [broken\n"),
+            ("bookmarks.yaml", BOOKMARKS),
+            ("settings.yaml", "title: T\nlayout:\n  Z:\n    tab: One\n"),
+        ],
+        &[],
+    );
+    let (s, _, _) = post_t(
+        &t,
+        "/tabs/delete",
+        &[("board", "bookmarks"), ("name", "One")],
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK);
+    let l = layout(&t);
+    assert_eq!(l.names(), ["Z"]);
+    assert_eq!(l.tab("Z"), None);
+}
