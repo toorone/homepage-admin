@@ -9,12 +9,11 @@
   <input type="hidden" name="hash_services" value="{{ hash_services }}">
   <input type="hidden" name="hash_settings" value="{{ hash_settings }}">
   <section class="form-section">
-    <label class="field">Name <input type="text" name="name" value="{{ name }}" required></label>
     <div class="row-2">
+      <label class="field">Name <input type="text" name="name" value="{{ name }}" required></label>
       <label class="field">Icon <input type="text" name="icon" value="{{ icon }}" data-icon-input autocomplete="off"></label>
-      <label class="field">Tab <input type="text" name="tab" value="{{ tab }}" list="tab-options" placeholder="Every tab"></label>
-      <datalist id="tab-options">{% for t in tab_options %}<option value="{{ t }}">{% endfor %}</datalist>
     </div>
+    {% include "_tab_picker.html" %}
   </section>
   <section class="form-section">
     <h4>Layout on the dashboard</h4>

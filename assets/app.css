@@ -633,6 +633,14 @@ div.field > label { display: grid; gap: 6px; }
 .check-name { flex: 1; min-width: 0; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .check-aside { flex: none; font-size: 12.5px; color: var(--muted); }
 .check-note { display: block; font-size: 12.5px; font-weight: 400; color: var(--muted); white-space: normal; }
+/* Group editor: which tab the group is on (one pick). */
+.tab-picker { border: 0; margin: 0; padding: 0; min-width: 0; }
+.tab-picker legend { padding: 0; margin-bottom: 6px; }
+.tab-picker .check-list { max-height: 264px; overflow-y: auto; }
+.tab-picker-new { display: flex; align-items: center; gap: 8px; padding-right: 10px; }
+.tab-picker-new label { flex: none; }
+.tab-picker-new input[type=text] { flex: 1; min-width: 0; height: 34px; }
+.tab-picker-new:has(input[type=radio]:checked) { background: color-mix(in srgb, var(--primary) 9%, transparent); }
 
 .kv-row { display: grid; grid-template-columns: 1fr 7rem 36px; gap: 6px; align-items: start; margin-bottom: 10px; }
 .kv-row .kv-value { grid-column: 1 / 3; }

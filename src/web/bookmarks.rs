@@ -547,8 +547,11 @@ pub async fn group_panel(
     let shared =
         super::tabs::other_groups(&st.store, "bookmarks").is_some_and(|n| n.contains(&name));
     Ok(Html(render(&GroupPanel {
+        tab_options: super::panels::tab_choices(
+            l.layout.tabs(),
+            &l.layout.tab(&name).unwrap_or_default(),
+        ),
         tab: l.layout.tab(&name).unwrap_or_default(),
-        tab_options: l.layout.tabs(),
         shared,
         hash_bookmarks: l.hash_bookmarks.to_string(),
         hash_settings: l.hash_settings.to_string(),
@@ -564,6 +567,7 @@ pub struct GroupForm {
     path: String,
     name: String,
     tab: String,
+    tab_new: String,
     hash_bookmarks: Option<String>,
     hash_settings: Option<String>,
 }
@@ -651,8 +655,9 @@ pub async fn save_group(
     let old = l.doc.groups.get(g).ok_or(AppError::NotFound)?.name.clone();
     let renamed = form.name != old && form.name.trim() != old;
     let mut layout_changed = false;
+    let posted = super::panels::posted_tab(&form.tab, &form.tab_new)?;
     // The form was filled from the old name, so compare against it before any rename.
-    let tab_edited = form.tab.trim() != l.layout.tab(&old).unwrap_or_default();
+    let tab_edited = posted.trim() != l.layout.tab(&old).unwrap_or_default();
     if renamed {
         bm_rename_group(&mut l.doc, g, &form.name)?;
     }
@@ -680,7 +685,7 @@ pub async fn save_group(
     }
     // The tab is read under the name the group has now.
     if tab_edited {
-        layout_changed |= apply_tab(&mut l.layout, &name, &form.tab)?;
+        layout_changed |= apply_tab(&mut l.layout, &name, &posted)?;
     }
     let summary = if renamed {
         format!("Renamed bookmark group {} to {}", q(&old), q(&name))

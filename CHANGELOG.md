@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-18
+
+### Changed
+- The Tab field in the service group and bookmark group editors is now a list to pick from: "Every tab", each existing tab, or "New tab" with a box for its name. It used to be a text box with suggestions. A group is on one tab at a time, as in Homepage.
+
 ## [1.0.0] - 2026-12-18
 
 First public release, built for Homepage v2.10.0.
@@ -66,5 +71,6 @@ First public release, built for Homepage v2.10.0.
 #### Docker image
 - Multi-stage image on distroless, built for `linux/amd64` and `linux/arm64`, with a built-in `HEALTHCHECK`, `PUID`/`PGID` privilege drop.
 
-[Unreleased]: https://github.com/toorone/homepage-admin/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/toorone/homepage-admin/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/toorone/homepage-admin/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/toorone/homepage-admin/releases/tag/v1.0.0

@@ -10,8 +10,7 @@
   <input type="hidden" name="hash_settings" value="{{ hash_settings }}">
   <section class="form-section">
     <label class="field">Name <input type="text" name="name" value="{{ name }}" required></label>
-    <label class="field">Tab <input type="text" name="tab" value="{{ tab }}" list="tab-options" placeholder="Every tab"></label>
-    <datalist id="tab-options">{% for t in tab_options %}<option value="{{ t }}">{% endfor %}</datalist>
+    {% include "_tab_picker.html" %}
     <p class="hint">Giving a bookmark group a tab moves it up beside your service groups on the dashboard.{% if shared %} Shares its tab with the service group of the same name.{% endif %}</p>
   </section>
   </div>

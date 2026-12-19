@@ -46,11 +46,13 @@ pub fn browser_form(html: &str) -> Vec<(String, String)> {
                 continue;
             };
             let ty = attr(&a, "type").unwrap_or_else(|| "text".into());
-            let value = attr(&a, "value").unwrap_or_default();
+            let given = attr(&a, "value");
+            let value = given.clone().unwrap_or_default();
             match ty.as_str() {
                 "checkbox" | "radio" => {
+                    // Browsers send "on" only when the value attribute is missing.
                     if attr(&a, "checked").is_some() {
-                        out.push((name, if value.is_empty() { "on".into() } else { value }));
+                        out.push((name, given.unwrap_or_else(|| "on".into())));
                     }
                 }
                 "password" => out.push((name, String::new())),

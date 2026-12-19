@@ -429,10 +429,13 @@ async fn group_panel_offers_tabs_and_keeps_integer_tab_on_unedited_save() {
     let t = app_with("title: T\nlayout:\n  A:\n    tab: 2\n    style: row\n  B:\n    tab: Two\n");
     let before = read(&t, "settings.yaml");
     let (_, _, html) = get(&t.app, "/groups/settings?path=0").await;
-    assert!(html.contains("list=\"tab-options\""));
-    assert!(html.contains("<datalist id=\"tab-options\">"));
-    assert!(html.contains("<option value=\"Two\">"));
-    assert!(html.contains("placeholder=\"Every tab\""));
+    // The tab is a pick list: every tab, each existing tab, or a new one.
+    assert!(!html.contains("<datalist id=\"tab-options\">"));
+    assert!(html.contains("<input type=\"radio\" name=\"tab\" value=\"\">"));
+    assert!(html.contains("<input type=\"radio\" name=\"tab\" value=\"Two\">"));
+    assert!(html.contains("<input type=\"radio\" name=\"tab\" value=\"2\" checked>"));
+    assert!(html.contains("<input type=\"radio\" name=\"tab\" value=\"__new__\""));
+    assert!(html.contains("name=\"tab_new\""));
     let form = browser_form(&html);
     let pairs: Vec<(&str, &str)> = form.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
     let (s, _, _) = post(&t.app, "/groups/settings", &pairs).await;
@@ -529,8 +532,8 @@ async fn bookmarks_group_tab_route_mirrors_services() {
 async fn bookmark_group_panel_has_tab_field_and_hints() {
     let t = app();
     let (_, _, html) = get(&t.app, "/bookmarks/groups/edit?path=0").await;
-    assert!(html.contains("name=\"tab\" value=\"One\""));
-    assert!(html.contains("<option value=\"Two\">"));
+    assert!(html.contains("<input type=\"radio\" name=\"tab\" value=\"One\" checked>"));
+    assert!(html.contains("<input type=\"radio\" name=\"tab\" value=\"Two\">"));
     assert!(html.contains(
         "Giving a bookmark group a tab moves it up beside your service groups on the dashboard."
     ));
@@ -969,4 +972,76 @@ async fn new_and_renamed_tabs_tell_the_page_to_stay_on_them() {
     let v: serde_json::Value = serde_json::from_str(trig).unwrap();
     assert_eq!(v["activeTab"], "Uno", "{trig}");
     assert_eq!(v["toast"]["msg"], "Saved");
+}
+
+fn set_fields(form: &mut [(String, String)], tab: &str, tab_new: &str) {
+    for (k, v) in form.iter_mut() {
+        if k == "tab" {
+            *v = tab.into();
+        }
+        if k == "tab_new" {
+            *v = tab_new.into();
+        }
+    }
+}
+
+#[tokio::test]
+async fn group_panel_lists_every_tab_checked_when_the_group_has_none() {
+    let t = app_with("title: T\nlayout:\n  A:\n    style: row\n  B:\n    tab: Two\n");
+    let (_, _, html) = get(&t.app, "/groups/settings?path=0").await;
+    assert!(html.contains("<input type=\"radio\" name=\"tab\" value=\"\" checked>"));
+    assert!(html.contains("<input type=\"radio\" name=\"tab\" value=\"Two\">"));
+}
+
+#[tokio::test]
+async fn group_panel_new_tab_choice_creates_the_tab() {
+    let t = app_with("title: T\nlayout:\n  A:\n    style: row\n  B:\n    tab: Two\n");
+    let (_, _, html) = get(&t.app, "/groups/settings?path=0").await;
+    let mut form = browser_form(&html);
+    set_fields(&mut form, "__new__", "  Media ");
+    let pairs: Vec<(&str, &str)> = form.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+    let (s, _, _) = post(&t.app, "/groups/settings", &pairs).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(layout(&t).tab("A").as_deref(), Some("Media"));
+}
+
+#[tokio::test]
+async fn group_panel_new_tab_choice_without_a_name_is_refused() {
+    let t = app_with("title: T\nlayout:\n  A:\n    style: row\n  B:\n    tab: Two\n");
+    let before = read(&t, "settings.yaml");
+    let (_, _, html) = get(&t.app, "/groups/settings?path=0").await;
+    let mut form = browser_form(&html);
+    set_fields(&mut form, "__new__", "  ");
+    let pairs: Vec<(&str, &str)> = form.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+    let (s, _, body) = post(&t.app, "/groups/settings", &pairs).await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+    assert!(body.contains("Type a name for the new tab"), "{body}");
+    assert_eq!(read(&t, "settings.yaml"), before);
+}
+
+#[tokio::test]
+async fn group_panel_new_tab_name_is_ignored_unless_new_is_picked() {
+    let t = app_with("title: T\nlayout:\n  A:\n    style: row\n  B:\n    tab: Two\n");
+    let (_, _, html) = get(&t.app, "/groups/settings?path=0").await;
+    let mut form = browser_form(&html);
+    set_fields(&mut form, "Two", "Leftover");
+    let pairs: Vec<(&str, &str)> = form.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+    let (s, _, _) = post(&t.app, "/groups/settings", &pairs).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(layout(&t).tab("A").as_deref(), Some("Two"));
+}
+
+#[tokio::test]
+async fn bookmark_group_panel_offers_tab_choices_and_new_tab() {
+    let t = app();
+    let (_, _, html) = get(&t.app, "/bookmarks/groups/edit?path=0").await;
+    assert!(!html.contains("<datalist id=\"tab-options\">"));
+    assert!(html.contains("<input type=\"radio\" name=\"tab\" value=\"__new__\""));
+    let mut form = browser_form(&html);
+    set_fields(&mut form, "__new__", "Reading");
+    let pairs: Vec<(&str, &str)> = form.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+    let (s, _, _) = post(&t.app, "/bookmarks/groups/edit", &pairs).await;
+    assert_eq!(s, StatusCode::OK);
+    let name = layout(&t).tabs();
+    assert!(name.iter().any(|n| n == "Reading"), "{name:?}");
 }

@@ -733,6 +733,23 @@
     if (e.target.matches && e.target.matches('#panel input[name=name]')) updateInitial(e.target);
   });
 
+  // ---- group editor tab picker ------------------------------------------------
+  // Typing a new tab name picks "New tab"; picking "New tab" moves to its name box.
+  document.body.addEventListener('input', function (e) {
+    var t = e.target;
+    if (!t.matches || !t.matches('[data-tab-new]')) return;
+    var li = t.closest('li');
+    var r = li && li.querySelector('[data-tab-new-radio]');
+    if (r && t.value.trim() && !r.checked) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); }
+  });
+  document.body.addEventListener('change', function (e) {
+    var t = e.target;
+    if (!t.matches || !t.matches('[data-tab-new-radio]') || !t.checked) return;
+    var li = t.closest('li');
+    var box = li && li.querySelector('[data-tab-new]');
+    if (box) box.focus({ preventScroll: true });
+  });
+
   // ---- code editors: Tab inserts two spaces instead of moving focus -----------
   // Escape lets the next Tab move focus out, as usual.
   var escaped = false;

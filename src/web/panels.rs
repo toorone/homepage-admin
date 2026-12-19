@@ -195,8 +195,8 @@ pub async fn group_panel(
         header: tri(&e, "header"),
         initially_collapsed: tri(&e, "initiallyCollapsed"),
         icon: text(&e, "icon"),
+        tab_options: tab_choices(l.layout.tabs(), &text(&e, "tab")),
         tab: text(&e, "tab"),
-        tab_options: l.layout.tabs(),
         extras: render_kv("extra", kv_rows_of(&e, &LAYOUT_KNOWN))?,
         name,
     };
@@ -353,6 +353,7 @@ pub struct GroupForm {
     initially_collapsed: String,
     icon: String,
     tab: String,
+    tab_new: String,
     extra_orig: Vec<String>,
     extra_key: Vec<String>,
     extra_type: Vec<String>,
@@ -399,6 +400,33 @@ fn apply_group(e: &mut Mapping, form: &GroupForm) -> Result<(), AppError> {
     )
 }
 
+/// The radio value of the group editor's "New tab" choice.
+pub(crate) const NEW_TAB: &str = "__new__";
+
+/// The tab a group editor posted: an existing tab, "" for every tab, or the
+/// typed name when "New tab" was picked.
+pub(crate) fn posted_tab(tab: &str, tab_new: &str) -> Result<String, AppError> {
+    if tab != NEW_TAB {
+        return Ok(tab.to_string());
+    }
+    let name = tab_new.trim();
+    if name.is_empty() {
+        return Err(AppError::Invalid(
+            "Type a name for the new tab, or pick one of the tabs.".into(),
+        ));
+    }
+    Ok(name.to_string())
+}
+
+/// The tabs a group editor offers. The group's own tab is always among them,
+/// so one choice is always picked and a save never drops the tab by accident.
+pub(crate) fn tab_choices(mut tabs: Vec<String>, current: &str) -> Vec<String> {
+    if !current.is_empty() && !tabs.iter().any(|t| t == current) {
+        tabs.push(current.to_string());
+    }
+    tabs
+}
+
 pub async fn save_group(
     State(st): State<AppState>,
     Form(form): Form<GroupForm>,
@@ -419,7 +447,8 @@ pub async fn save_group(
     apply_group(&mut entry, &form)?;
     // A tab posted back as stored keeps its stored value and type.
     let current = l.layout.tab(&old);
-    let posted = form.tab.trim();
+    let posted = posted_tab(&form.tab, &form.tab_new)?;
+    let posted = posted.trim();
     if posted != current.as_deref().unwrap_or("") {
         if posted.is_empty() {
             entry.shift_remove("tab");
