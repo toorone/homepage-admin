@@ -43,7 +43,7 @@ Add the `homepage-admin` service to the compose file that runs Homepage. Both co
 ```yaml
 services:
   homepage:
-    image: ghcr.io/gethomepage/homepage:v2.10.0
+    image: ghcr.io/gethomepage/homepage:latest
     ports:
       - 3000:3000
     volumes:
@@ -54,7 +54,7 @@ services:
       HOMEPAGE_ALLOWED_HOSTS: localhost:3000,homepage:3000,homepage.example.lan
 
   homepage-admin:
-    image: ghcr.io/toorone/homepage-admin:1
+    image: ghcr.io/toorone/homepage-admin:latest
     ports:
       - 3001:3001   # firewall this; see Security model
     volumes:
@@ -74,7 +74,7 @@ docker compose up -d
 
 Open `http://localhost:3001` (or the name you listed in `ALLOWED_HOSTS`). A complete, commented example is in [`compose.example.yaml`](compose.example.yaml).
 
-The image is published for `linux/amd64` and `linux/arm64` with the tags `1.0.0`, `1.0`, `1` and `latest`. Pin `:1` to get fixes without breaking changes.
+The image is published for `linux/amd64` and `linux/arm64`. `latest` always follows the newest release; each release also gets version tags (`X.Y.Z`, `X.Y`, `X`) if you'd rather pin one.
 
 > **GHCR visibility:** new GHCR packages start private. After the first release, the owner makes the package public once: repository → **Packages** → **homepage-admin** → **Package settings** → **Change visibility** → **Public**. Until then, `docker pull` without logging in fails.
 
