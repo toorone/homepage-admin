@@ -1,0 +1,53 @@
+# Merge the `homepage-admin` service into your existing Homepage compose file.
+# Both services must mount the same Homepage config folder at /app/config.
+# Set HOMEPAGE_CONFIG (in a .env file next to this one, or your shell) to that
+# folder, e.g. HOMEPAGE_CONFIG=/opt/homepage/config; it defaults to
+# ../homepage/config.
+services:
+  homepage:
+    image: ghcr.io/gethomepage/homepage:v2.10.0
+    container_name: homepage
+    ports:
+      - 3000:3000
+    volumes:
+      - ${HOMEPAGE_CONFIG:-../homepage/config}:/app/config
+      - /var/run/docker.sock:/var/run/docker.sock:ro # optional, for Docker integration
+    environment:
+      PUID: 1000
+      PGID: 1000
+      # Every host[:port] Homepage is reached under, including the address the
+      # admin container uses for HOMEPAGE_API_URL (homepage:3000 below).
+      HOMEPAGE_ALLOWED_HOSTS: localhost:3000,homepage:3000 # add your real host name(s)
+    restart: unless-stopped
+
+  homepage-admin:
+    image: ghcr.io/toorone/homepage-admin:1 # or build from a clone: build: .
+    container_name: homepage-admin
+    # SECURITY: there is no login. Put this behind your reverse proxy's
+    # forward-auth (Authelia, Authentik, ...) and never expose port 3001
+    # directly to the internet.
+    # Port 3001 is published so a reverse proxy on another machine can reach
+    # it: FIREWALL it so only the reverse-proxy host can connect (see README).
+    ports:
+      - 3001:3001
+    volumes:
+      # The folder the admin edits: the same one Homepage mounts as /app/config.
+      - ${HOMEPAGE_CONFIG:-../homepage/config}:/app/config
+    environment:
+      # Set PUID and PGID together: the app drops root to this user and
+      # group at startup and owns its backups and writes as them.
+      PUID: 1000
+      PGID: 1000
+      # REQUIRED: every host[:port] you open the admin under (the Host header
+      # your reverse proxy forwards). Other Host values get 403.
+      ALLOWED_HOSTS: admin.example.lan,localhost:3001
+      # Optional. HOMEPAGE_URL is the address YOUR BROWSER uses for Homepage
+      # (the "Open dashboard" link). HOMEPAGE_API_URL is the address this
+      # container uses to ask Homepage which services it discovered; it
+      # defaults to HOMEPAGE_URL. Inside this container "localhost" is the
+      # admin itself, so use the service name, and list that host:port in
+      # Homepage's HOMEPAGE_ALLOWED_HOSTS or Homepage rejects the request.
+      HOMEPAGE_URL: http://localhost:3000
+      HOMEPAGE_API_URL: http://homepage:3000
+      # ALLOWED_ORIGINS: https://admin.example.com # optional: exact origins for writes (default: any origin whose host is in ALLOWED_HOSTS)
+    restart: unless-stopped

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% import "_page.html" as page %}
+{% block title %}Can't edit {{ file }} – Homepage admin{% endblock %}
+{% block content %}
+<section class="page-narrow error-page">
+  {% call(part) page::header("", actions = false) %}{% if part == "title" %}Can't edit {{ file }}{% else if part == "desc" %}<p class="sub">Nothing was changed. Fix the file by hand, or restore an earlier version.</p>{% endif %}{% endcall %}
+  <div class="card error-card">
+    <p class="error-detail">{{ message }}</p>
+    <div class="error-actions">
+      <a class="btn btn-primary" href="/files/{{ file }}">Fix it in the raw editor</a>
+      <a class="btn btn-secondary" href="/history/{{ file }}">History for {{ file }}</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% macro secret(f) %}
+<div class="field">
+<label>{{ f.label }}
+{% if !f.env.is_empty() %}
+  <input type="text" name="{{ f.name }}" value="{{ f.env }}" autocomplete="off"> <span class="badge">from environment</span>
+{% else %}
+  <input type="password" name="{{ f.name }}" value="" placeholder="{% if f.has_value %}unchanged{% else %}not set{% endif %}" autocomplete="new-password">
+{% endif %}
+</label>
+{% if f.has_value %}<label class="inline"><input type="checkbox" name="clear_{{ f.name }}"> Clear the stored value</label>{% endif %}
+</div>
+{% endmacro %}
+{% macro textf(f) %}
+<label class="field">{{ f.label }}
+{% if f.mode == "keep" %}
+  <textarea rows="3" readonly placeholder="contains secrets">
+{{ f.value }}</textarea> <span class="badge">list or map, kept as is</span>
+{% else if f.mode == "textarea" %}
+  <textarea name="{{ f.name }}" rows="3" {{ f.attrs|safe }}>
+{{ f.value }}</textarea>
+{% else %}
+  <input type="text" name="{{ f.name }}" value="{{ f.value }}" {{ f.attrs|safe }}>
+{% endif %}
+</label>
+{% endmacro %}

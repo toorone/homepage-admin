@@ -1,0 +1,37 @@
+{#- The page header every page and board fragment uses.
+
+  {% call(part) page::header("Files") %}
+    {% if part == "desc" %}<p class="sub">One sentence.</p>
+    {% else if part == "actions" %}<button …>…</button>
+    {% else if part == "crumbs" %}<a href="/files">Files</a>{% call page::sep() %}{% endcall %}<span aria-current="page">x</span>
+    {% else if part == "title" %}Title with markup logic{% endif %}
+  {% endcall %}
+
+  `crumbs = true` renders the breadcrumb line (sub-pages only); `actions =
+  false` leaves out the actions slot; an empty title asks the caller for
+  part "title" (for titles that need template logic). -#}
+{%- macro header(title, crumbs = false, actions = true) -%}
+<header class="page-head">
+{% if crumbs %}  <nav class="crumbs" aria-label="Breadcrumb">{{ caller("crumbs") }}</nav>
+{% endif %}  <div class="page-head-row">
+    <div class="page-head-text">
+      <h1>{% if title.is_empty() %}{{ caller("title") }}{% else %}{{ title }}{% endif %}</h1>
+      {{ caller("desc") }}
+    </div>
+{% if actions %}    <div class="page-actions">{{ caller("actions") }}</div>
+{% endif %}  </div>
+</header>
+{%- endmacro -%}
+
+{%- macro sep() -%}<svg class="i sep" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg>{%- endmacro -%}
+
+{#- Empty state inside a card: icon circle, title, one sentence, the page's
+  primary action (caller part "action"; may be empty). -#}
+{%- macro empty(title, text) -%}
+<div class="card empty-card">
+  <span class="empty-icon">{{ caller("icon") }}</span>
+  <h2 class="empty-title">{{ title }}</h2>
+  <p class="empty-text">{{ text }}</p>
+  {{ caller("action") }}
+</div>
+{%- endmacro -%}

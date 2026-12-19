@@ -1,0 +1,63 @@
+{% import "_icons.html" as ic %}{% import "_form_macros.html" as fm %}{% if editable %}<form class="edit-form" hx-post="/docker/edit" hx-target="#board" hx-swap="outerHTML">{% else %}<div class="edit-form">{% endif %}
+  <header class="drawer-head">
+    <span class="tile tile-lg" aria-hidden="true"><span class="initial">{{ initial }}</span></span>
+    <h3>{{ name }}</h3>
+    <button type="button" class="icon-btn close-panel" title="Close" aria-label="Close editor">{% call ic::close() %}{% endcall %}</button>
+  </header>
+  <div class="drawer-body">
+{% if editable %}
+  <input type="hidden" name="orig" value="{{ orig }}">
+  <input type="hidden" name="hash_docker" value="{{ hash_docker }}">
+  <section class="form-section">
+    <label class="field">Name <input type="text" name="name" value="{{ name }}" required autocomplete="off"></label>
+  </section>
+  <section class="form-section conn-mode">
+    <h4>Connection</h4>
+    <div class="seg" role="radiogroup" aria-label="Connection type">
+      <label><input type="radio" name="mode" value="socket"{% if mode == "socket" %} checked{% endif %}><span>Socket</span></label>
+      <label><input type="radio" name="mode" value="host"{% if mode == "host" %} checked{% endif %}><span>Host and port</span></label>
+    </div>
+    <div class="when-socket">
+      {% call fm::textf(socket) %}{% endcall %}
+      <p class="hint">A path on the machine running Homepage, usually mounted into its container.</p>
+    </div>
+    <div class="when-host">
+      {% call fm::textf(host) %}{% endcall %}
+      <div class="row-2">
+        <label class="field">Port <input type="text" name="port" value="{{ port }}" inputmode="numeric" placeholder="2375"></label>
+        <label class="field">Protocol
+          <select name="protocol">
+            <option value=""{% if protocol.is_empty() %} selected{% endif %}>Dashboard default</option>
+{% for p in protocols %}            <option value="{{ p }}"{% if protocol == *p %} selected{% endif %}>{{ p }}</option>
+{% endfor %}
+{% if !protocol_extra.is_empty() %}            <option value="{{ protocol_extra }}" selected>{{ protocol_extra }}</option>
+{% endif %}
+          </select>
+        </label>
+      </div>
+    </div>
+  </section>
+  <section class="form-section">
+    <h4>Options</h4>
+    <label class="field">Docker swarm
+      <select name="swarm">
+        <option value=""{% if swarm.is_empty() %} selected{% endif %}>Dashboard default</option>
+        <option value="true"{% if swarm == "true" %} selected{% endif %}>Yes</option>
+        <option value="false"{% if swarm == "false" %} selected{% endif %}>No</option>
+      </select>
+    </label>
+  </section>
+  <section class="form-section">
+    <h4>Other fields</h4>
+    <p class="hint">For example tls (certificate file paths, relative to your config folder) or headers.</p>
+    {{ extras|safe }}
+  </section>
+{% else %}
+  <section class="form-section">
+    <p class="hint">This connection is not a map of settings, so it is kept as is. <a href="/files/docker.yaml">Edit it in Files.</a></p>
+  </section>
+{% endif %}
+  </div>
+{% if editable %}  <footer class="form-actions"><button type="submit" class="btn btn-primary">Save changes</button> <button type="button" class="btn btn-quiet close-panel">Cancel</button></footer>
+</form>{% else %}  <footer class="form-actions"><button type="button" class="btn btn-quiet close-panel">Close</button></footer>
+</div>{% endif %}

@@ -1,0 +1,49 @@
+- Local Lan:
+    - Router:
+        - href: http://192.168.1.1/
+          icon: router.png
+    - NAS:
+        - href: http://192.168.1.20:5000/
+          icon: synology.png
+          description: File storage
+
+- Projects:
+    - Blog:
+        - href: https://blog.example.com/
+          icon: ghost.png
+    - Status:
+        - href: https://status.example.com/?view=all&theme=dark
+          icon: uptime-kuma.png
+
+- Cloud Hosting:
+    - Hetzner:
+        - href: https://console.example.com/hetzner
+          icon: hetzner.png
+    - Cloudflare:
+        - href: https://dash.example.com/
+          icon: cloudflare.png
+
+- Developer:
+    - Github:
+        - abbr: GH
+          href: https://github.example.com/
+    - Docs:
+        - href: https://docs.example.com/
+          icon: mdi-book-open.png
+          description: Reference docs
+
+- Social & News:
+    - Reddit:
+        - abbr: RE
+          href: https://reddit.example.com/
+    - News:
+        - href: https://news.example.com/
+          icon: rss.png
+
+- Video Entertainment:
+    - YouTube:
+        - abbr: YT
+          href: https://video.example.com/
+    - Plex:
+        - href: http://192.168.1.30:32400/web
+          icon: plex.png

@@ -1,0 +1,6 @@
+{% if lines.is_empty() %}
+<p class="diff-same">This backup is identical to the current file.</p>
+{% else %}
+<pre class="diff">{% for l in lines %}<span class="{{ l.class }}">{{ l.mark }}{{ l.text }}</span>
+{% endfor %}</pre>
+{% endif %}

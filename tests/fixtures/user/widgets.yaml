@@ -1,0 +1,19 @@
+- datetime:
+    text_size: xl
+    format:
+      timeStyle: short
+      hourCycle: h23
+- resources:
+    cpu: true
+    memory: true
+    disk: /
+- search:
+    provider: google
+    target: _blank
+- openmeteo:
+    label: Home
+    latitude: 51.5072
+    longitude: -0.1276
+    timezone: Europe/London
+    units: metric
+    cache: 5

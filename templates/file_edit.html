@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% import "_page.html" as page %}
+{% block title %}{{ file }} – Homepage admin{% endblock %}
+{% block nav_files %} aria-current="page"{% endblock %}
+{% block content %}
+<section class="page-narrow files">
+  {% call(part) page::header(file, crumbs = true, actions = false) %}{% if part == "crumbs" %}<a href="/files">Files</a>{% call page::sep() %}{% endcall %}<span aria-current="page">{{ file }}</span>{% else if part == "desc" %}{% if locked %}<p class="sub">The contents stay hidden until you ask, because they may include API keys. Saving checks that the YAML is valid and keeps a backup of the previous version.</p>{% else %}<p class="sub">{{ purpose }}. Saving keeps a backup of the previous version.</p>{% endif %}{% endif %}{% endcall %}
+  {% if locked %}
+  <div id="editor-slot">
+    <div class="card reveal-card">
+      <span class="empty-icon">{% call ic::lock() %}{% endcall %}</span>
+      <div class="reveal-text"><h2 class="empty-title">Contents hidden</h2><p class="empty-text">This file may include API keys.</p></div>
+      <button type="button" class="btn btn-secondary" hx-get="/files/{{ file }}/raw" hx-target="#editor-slot" hx-swap="innerHTML">Show contents</button>
+    </div>
+  </div>
+  {% else %}
+  <div id="editor-slot">{{ editor|safe }}</div>
+  {% endif %}
+</section>
+{% endblock %}

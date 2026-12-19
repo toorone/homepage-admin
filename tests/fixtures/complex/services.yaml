@@ -1,0 +1,23 @@
+- Media:
+    - Sonarr:
+        href: http://sonarr.local:8989
+        icon: sonarr.png
+        widget:
+          type: sonarr
+          url: http://sonarr.local:8989
+          key: s3cr3t
+          enableQueue: true
+    - "Plex: Movies":
+        href: http://plex.local
+    - Empty Service:
+- Infrastructure:
+    - Network:
+        - Pi-hole:
+            href: http://pihole.local
+            widget:
+              type: pihole
+              url: http://pihole.local
+              key: "{{HOMEPAGE_VAR_PIHOLE_KEY}}"
+    - Proxmox:
+        href: https://pve.local:8006
+- Empty Group: []

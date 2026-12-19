@@ -1,0 +1,2 @@
+{#- The editor's file-type tile, as _file_tile.html does for the Files list. -#}
+{% if file.ends_with(".css") %}<span class="lc-tile ft" style="--cable: var(--c0)" aria-hidden="true">CSS</span>{% else if file.ends_with(".js") %}<span class="lc-tile ft" style="--cable: var(--c1)" aria-hidden="true">JS</span>{% else %}<span class="lc-tile ft" style="--cable: var(--c2)" aria-hidden="true">YML</span>{% endif %}

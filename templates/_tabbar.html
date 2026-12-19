@@ -1,0 +1,6 @@
+<nav class="tabs" aria-label="Dashboard tabs">
+<button type="button" class="all" data-tab="" aria-pressed="false">All</button>
+{% for t in tabs %}<button type="button" class="tab{% if t.count == 0 %} empty{% endif %}" data-tab="{{ t.name }}"{% if t.count == 0 %} title="{{ t.title }}"{% endif %} aria-label="{{ t.aria }}" aria-pressed="false">{{ t.name }}<span class="n">{{ t.count }}</span></button>
+{% endfor %}<button type="button" class="new-tab" hx-get="/tabs/new?board={{ board }}" hx-target="#panel">{% call ic::plus() %}{% endcall %}<span>New tab</span></button>
+{% for t in tabs %}<span class="tab-acts" data-for="{{ t.name }}" hidden><button type="button" class="btn btn-sm btn-quiet" hx-get="{{ t.rename_url }}" hx-target="#panel" aria-label="Rename tab">{% call ic::pencil() %}{% endcall %}<span>Rename tab</span></button><button type="button" class="btn btn-sm btn-quiet danger" hx-post="/tabs/delete" hx-vals="{{ t.vals }}" hx-target="#board" hx-swap="outerHTML" hx-confirm="{{ t.confirm }}" data-confirm-title="Delete tab?" data-confirm-verb="Delete" data-confirm-body="{{ t.body }}" aria-label="Delete tab">{% call ic::trash() %}{% endcall %}<span>Delete tab</span></button></span>
+{% endfor %}</nav>

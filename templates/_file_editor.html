@@ -1,0 +1,19 @@
+{#- The editor card: header strip (type, name, size, "Unsaved changes" while
+  the form is dirty), the code textarea, actions in the footer. -#}
+{% let lines = content.lines().count() %}{% let meta %}{% if content.is_empty() %}Empty file{% else %}{{ content.len() }} byte{% if content.len() != 1 %}s{% endif %}&nbsp;·&nbsp;{{ lines }} line{% if lines != 1 %}s{% endif %}{% endif %}{% endlet %}
+{% if readonly %}
+<div id="editor" class="card editor-card">
+  <header class="editor-head">{% include "_editor_tile.html" %}<span class="editor-id"><span class="editor-name">{{ file }}</span><span class="editor-meta">Not UTF-8 text&nbsp;·&nbsp;read only</span></span></header>
+  <p class="editor-note">This file isn't UTF-8 text; edit it another way.</p>
+  <textarea readonly data-code="{{ code }}" spellcheck="false" aria-label="Contents of {{ file }} (read only)">
+{{ content }}</textarea>
+</div>
+{% else %}
+<form id="editor" class="card editor-card" data-dirty-save hx-post="/files/{{ file }}" hx-target="this" hx-swap="outerHTML">
+  <input type="hidden" name="hash" value="{{ hash }}">
+  <header class="editor-head">{% include "_editor_tile.html" %}<span class="editor-id"><span class="editor-name">{{ file }}</span><span class="editor-meta">{{ meta|safe }}</span></span><span class="editor-status">Unsaved changes</span></header>
+  <textarea name="content" data-code="{{ code }}" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Contents of {{ file }}" aria-describedby="editor-keys">
+{{ content }}</textarea>
+  <footer class="editor-foot"><span class="editor-keys" id="editor-keys"><span><kbd>Tab</kbd> indents</span> <span><kbd>Esc</kbd> then <kbd>Tab</kbd> leaves the editor</span></span><button type="submit" class="btn btn-primary">Save changes</button></footer>
+</form>
+{% endif %}

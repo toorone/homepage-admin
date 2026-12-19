@@ -1,0 +1,16 @@
+{% import "_icons.html" as ic %}<form class="edit-form" hx-post="/tabs/rename" hx-target="#board" hx-swap="outerHTML">
+  <header class="drawer-head">
+    <h3>Rename tab</h3>
+    <button type="button" class="icon-btn close-panel" title="Close" aria-label="Close editor">{% call ic::close() %}{% endcall %}</button>
+  </header>
+  <div class="drawer-body">
+  <input type="hidden" name="board" value="{{ board }}">
+  <input type="hidden" name="from" value="{{ name }}">
+  <input type="hidden" name="hash_settings" value="{{ hash_settings }}">
+  <section class="form-section">
+    <label class="field">Name <input type="text" name="to" value="{{ name }}" required></label>
+    <p class="hint">Every group on this tab, on both boards, moves to the new name. A name that matches another tab merges them.</p>
+  </section>
+  </div>
+  <footer class="form-actions"><button type="submit" class="btn btn-primary">Rename tab</button> <button type="button" class="btn btn-quiet close-panel">Cancel</button></footer>
+</form>

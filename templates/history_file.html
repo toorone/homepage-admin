@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% import "_page.html" as page %}
+{% block title %}{{ file }} history – Homepage admin{% endblock %}
+{% block nav_history %} aria-current="page"{% endblock %}
+{% block content %}
+<section class="page-narrow history">
+  {% call(part) page::header(file, crumbs = true, actions = false) %}{% if part == "crumbs" %}<a href="/history">History</a>{% call page::sep() %}{% endcall %}<span aria-current="page">{{ file }}</span>{% else if part == "desc" %}{% if !backups.is_empty() %}<p class="sub">Newest first. Each entry is the file as it was just before that change, so restoring it brings back anything the change removed. Open one to see what changed since.</p>{% endif %}{% endif %}{% endcall %}
+  {% if backups.is_empty() %}
+  {% call(part) page::empty("No backups yet", "One is made each time this file is saved.") %}{% if part == "icon" %}{% call ic::nav_history() %}{% endcall %}{% endif %}{% endcall %}
+  {% else %}
+  <ul class="card list-card hist-list">
+  {% for b in backups %}
+    <li class="hist">
+      <a class="lc-row" href="/history/{{ file }}/{{ b.id }}"><span class="lc-tile" aria-hidden="true">{% call ic::nav_history() %}{% endcall %}</span><span class="lc-text"><span class="lc-title">{% if b.original %}Before homepage-admin's first save{% else if let Some(s) = b.summary %}{{ s }}{% else %}Change{% endif %}</span>{% if let Some(iso) = b.iso %}<time class="lc-sub" datetime="{{ iso }}" data-local>{{ b.utc }}</time>{% endif %}</span><span class="lc-meta">{{ b.size }} bytes</span></a>
+      <form class="restore" hx-post="/history/{{ file }}/{{ b.id }}/restore" hx-confirm="{{ b.confirm }}" data-confirm-title="Restore this version?" data-confirm-verb="Restore">
+        <input type="hidden" name="hash" value="{{ hash }}">
+        <button type="submit" class="btn btn-secondary btn-sm">{{ b.button }}</button>
+      </form>
+      {% if !b.also.is_empty() %}<p class="hist-also">Also changed {% for o in b.also %}<a href="/history/{{ o }}">{{ o }}</a>{% if !loop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+    </li>
+  {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% endblock %}

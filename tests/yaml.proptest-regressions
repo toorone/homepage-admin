@@ -1,0 +1,8 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 6628b6c7115bad25085f6df71f70541f5b8c8f11417ee8740ea51c026011e632 # shrinks to v = Mapping {"\u{fffe}": Null}
+cc 6f5341a28e1c81c168dffaa823fc17e0fc73459f54d4beb47fd5d2e61c95e11b # shrinks to v = String("\na")

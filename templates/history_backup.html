@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% import "_page.html" as page %}
+{% block title %}{{ file }} backup – Homepage admin{% endblock %}
+{% block nav_history %} aria-current="page"{% endblock %}
+{% block content %}
+<section class="page-narrow history">
+  {% call(part) page::header("", crumbs = true) %}{% if part == "crumbs" %}<a href="/history">History</a>{% call page::sep() %}{% endcall %}<a href="/history/{{ file }}">{{ file }}</a>{% call page::sep() %}{% endcall %}<span aria-current="page">{% if let Some(iso) = iso %}<time datetime="{{ iso }}" data-local>{{ utc }}</time>{% else %}Original{% endif %}</span>{% else if part == "title" %}{% if original %}Before homepage-admin's first save{% else if let Some(s) = summary %}{{ s }}{% else %}Change{% endif %}{% else if part == "desc" %}<p class="sub">This is {{ file }} as it was just before this change. Restoring it undoes the changes shown below. The contents stay hidden until you ask, because they may include API keys.</p>{% if !also.is_empty() %}<p class="hist-also">Also changed {% for o in also %}<a href="/history/{{ o }}">{{ o }}</a>{% if !loop.last %}, {% endif %}{% endfor %}.</p>{% endif %}{% else if part == "actions" %}<button type="button" class="btn btn-secondary" hx-get="/history/{{ file }}/{{ id }}/diff" hx-target="#diff" hx-swap="innerHTML">Show secrets</button>
+    <form class="restore" hx-post="/history/{{ file }}/{{ id }}/restore" hx-confirm="{{ confirm }}" data-confirm-title="Restore this version?" data-confirm-verb="Restore">
+      <input type="hidden" name="hash" value="{{ hash }}">
+      <button type="submit" class="btn btn-primary">{{ button }}</button>
+    </form>{% endif %}{% endcall %}
+  <div id="diff"></div>
+</section>
+{% endblock %}

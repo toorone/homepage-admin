@@ -1,0 +1,19 @@
+{% import "_icons.html" as ic %}<form class="edit-form" hx-post="/bookmarks/groups/edit" hx-target="#board" hx-swap="outerHTML">
+  <header class="drawer-head">
+    <span class="tile tile-lg" aria-hidden="true"><span class="initial">{{ initial }}</span></span>
+    <h3>{{ name }}</h3>
+    <button type="button" class="icon-btn close-panel" title="Close" aria-label="Close editor">{% call ic::close() %}{% endcall %}</button>
+  </header>
+  <div class="drawer-body">
+  <input type="hidden" name="path" value="{{ path }}">
+  <input type="hidden" name="hash_bookmarks" value="{{ hash_bookmarks }}">
+  <input type="hidden" name="hash_settings" value="{{ hash_settings }}">
+  <section class="form-section">
+    <label class="field">Name <input type="text" name="name" value="{{ name }}" required></label>
+    <label class="field">Tab <input type="text" name="tab" value="{{ tab }}" list="tab-options" placeholder="Every tab"></label>
+    <datalist id="tab-options">{% for t in tab_options %}<option value="{{ t }}">{% endfor %}</datalist>
+    <p class="hint">Giving a bookmark group a tab moves it up beside your service groups on the dashboard.{% if shared %} Shares its tab with the service group of the same name.{% endif %}</p>
+  </section>
+  </div>
+  <footer class="form-actions"><button type="submit" class="btn btn-primary">Save changes</button> <button type="button" class="btn btn-quiet close-panel">Cancel</button></footer>
+</form>

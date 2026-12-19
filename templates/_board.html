@@ -1,0 +1,76 @@
+{% import "_icons.html" as ic %}{% import "_page.html" as page %}<div id="board" data-board="services" data-hash-services="{{ hash_services }}" data-hash-settings="{{ hash_settings }}" data-url-move="/services/move" data-url-reorder="/groups/reorder" data-url-tab="/groups/tab" data-url-tab-reorder="/tabs/reorder" data-url-new-item="/services/new" data-url-new-group="/groups/new" data-url-refresh="/services/board">
+{% call(part) page::header("Services") %}{% if part == "desc" %}{% if !groups.is_empty() %}<p class="sub">{{ total }} service{% if total != 1 %}s{% endif %} in {{ groups.len() }} group{% if groups.len() != 1 %}s{% endif %}. Drag to reorder; changes go live on the next dashboard refresh.</p>{% endif %}{% else if part == "actions" %}<button type="button" class="btn btn-primary" data-act="new-group" data-parent="">{% call ic::plus() %}{% endcall %}<span>New group</span></button>{% endif %}{% endcall %}
+{% if !groups.is_empty() %}{% include "_tabbar.html" %}{% endif %}
+{% if groups.is_empty() %}
+{% call(part) page::empty("No groups yet", "Create a group, then add services to it. They appear on your dashboard as soon as it reloads.") %}{% if part == "icon" %}{% call ic::nav_services() %}{% endcall %}{% else if part == "action" %}<button type="button" class="btn btn-primary" data-act="new-group" data-parent="">{% call ic::plus() %}{% endcall %}<span>New group</span></button>{% endif %}{% endcall %}
+{% endif %}
+<div class="groups" data-parent="">
+{% for g in groups %}
+<section class="group" style="--cable: var(--c{{ g.hue }})" data-path="{{ g.path }}" data-name="{{ g.name }}" data-tab="{{ g.tab }}">
+  <header class="group-head">
+    <span class="handle" title="Drag to move this group">{% call ic::grip() %}{% endcall %}</span>
+    <h2 class="name">{{ g.name }}</h2>
+    <span class="count" title="Services in this group">{{ g.count }}</span>
+    {% if !tabs.is_empty() %}{% if g.tab.is_empty() %}<span class="tab-badge every">Every tab</span>{% else %}<span class="tab-badge">{{ g.tab }}</span>{% endif %}{% endif %}
+    <span class="acts">
+      <button type="button" class="icon-btn edit" hx-get="/groups/settings?path={{ g.path }}" hx-target="#panel" title="Edit group" aria-label="Edit group {{ g.name }}">{% call ic::sliders() %}{% endcall %}</button>
+      <button type="button" class="icon-btn" data-act="new-group" data-parent="{{ g.path }}" title="Add subgroup" aria-label="Add subgroup to {{ g.name }}">{% call ic::folder_plus() %}{% endcall %}</button>
+      <button type="button" class="icon-btn danger" hx-post="/items/delete" hx-vals='{"path": "{{ g.path }}"}' hx-target="#board" hx-swap="outerHTML" hx-confirm="Delete group and everything in it?" data-confirm-title="Delete group?" data-confirm-verb="Delete" data-confirm-body="{% if g.count == 0 %}“{{ g.name }}” will be removed.{% else %}“{{ g.name }}” and its {{ g.count }} service{% if g.count != 1 %}s{% endif %} will be removed.{% endif %} You can undo it for a few seconds afterwards." title="Delete group" aria-label="Delete group {{ g.name }}">{% call ic::trash() %}{% endcall %}</button>
+    </span>
+  </header>
+  <ul class="items" data-parent="{{ g.path }}">
+{% for row in g.rows %}{% match row %}{% when Row::Service with { path, name, icon_url, initial, host, parent } %}
+    <li class="item service" data-path="{{ path }}">
+      <span class="handle" title="Drag to move">{% call ic::grip() %}{% endcall %}</span>
+      <span class="tile" aria-hidden="true"><span class="initial">{{ initial }}</span>{% if !icon_url.is_empty() %}<img src="{{ icon_url }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}</span>
+      <span class="meta"><span class="name">{{ name }}</span>{% if !host.is_empty() %}<span class="host">{{ host }}</span>{% endif %}</span>
+      <span class="acts">
+        <button type="button" class="icon-btn edit" hx-get="/services/edit?path={{ path }}" hx-target="#panel" title="Edit" aria-label="Edit {{ name }}">{% call ic::pencil() %}{% endcall %}</button>
+        <button type="button" class="icon-btn" hx-post="/services/duplicate" hx-vals='{"path": "{{ path }}"}' hx-target="#board" hx-swap="outerHTML" title="Duplicate" aria-label="Duplicate {{ name }}">{% call ic::copy() %}{% endcall %}</button>
+        <button type="button" class="icon-btn danger" hx-post="/items/delete" hx-vals='{"path": "{{ path }}"}' hx-target="#board" hx-swap="outerHTML" hx-confirm="Delete this service?" data-confirm-title="Delete service?" data-confirm-verb="Delete" data-confirm-body="“{{ name }}” will be removed from “{{ parent }}”. You can undo it for a few seconds afterwards." title="Delete" aria-label="Delete {{ name }}">{% call ic::trash() %}{% endcall %}</button>
+      </span>
+    </li>
+{% when Row::GroupOpen with { path, name, count } %}
+    <li class="item group" data-path="{{ path }}" data-name="{{ name }}">
+      <div class="subgroup-head">
+        <span class="handle" title="Drag to move this subgroup">{% call ic::grip() %}{% endcall %}</span>
+        <span class="name">{{ name }}</span>
+        <span class="acts">
+          <button type="button" class="icon-btn" data-act="new-service" data-parent="{{ path }}" title="Add service" aria-label="Add service to {{ name }}">{% call ic::plus() %}{% endcall %}</button>
+          <button type="button" class="icon-btn" data-act="new-group" data-parent="{{ path }}" title="Add subgroup" aria-label="Add subgroup to {{ name }}">{% call ic::folder_plus() %}{% endcall %}</button>
+          <button type="button" class="icon-btn danger" hx-post="/items/delete" hx-vals='{"path": "{{ path }}"}' hx-target="#board" hx-swap="outerHTML" hx-confirm="Delete group and everything in it?" data-confirm-title="Delete subgroup?" data-confirm-verb="Delete" data-confirm-body="{% if *count == 0 %}“{{ name }}” will be removed.{% else %}“{{ name }}” and its {{ count }} service{% if *count != 1 %}s{% endif %} will be removed.{% endif %} You can undo it for a few seconds afterwards." title="Delete subgroup" aria-label="Delete subgroup {{ name }}">{% call ic::trash() %}{% endcall %}</button>
+        </span>
+      </div>
+      <ul class="items" data-parent="{{ path }}">
+{% when Row::GroupClose %}
+      </ul>
+    </li>
+{% endmatch %}{% endfor %}
+  </ul>
+  <button type="button" class="add-service" data-act="new-service" data-parent="{{ g.path }}">{% call ic::plus() %}{% endcall %}<span>Add service</span></button>
+</section>
+{% endfor %}
+</div>
+{% if !found.is_empty() %}
+<section class="found" aria-labelledby="found-title">
+  <h2 id="found-title">Discovered by Homepage</h2>
+  <p class="sub">These come from container labels or Kubernetes, so edit them there. Shown read-only.</p>
+  <div class="found-groups">
+{% for g in found %}
+    <div class="found-group" style="--cable: var(--c{{ g.hue }})" data-tab="{{ g.tab }}">
+      <h3 class="name">{{ g.name }}</h3>
+      <ul class="found-list">
+{% for r in g.rows %}
+        <li class="ro">
+          <span class="tile" aria-hidden="true"><span class="initial">{{ r.initial }}</span>{% if !r.icon_url.is_empty() %}<img src="{{ r.icon_url }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}</span>
+          <span class="meta"><span class="name">{{ r.name }}</span>{% if !r.host.is_empty() %}<span class="host">{{ r.host }}</span>{% endif %}</span>
+          <span class="lock" title="Defined by container labels">{% call ic::lock() %}{% endcall %}</span>
+        </li>
+{% endfor %}
+      </ul>
+    </div>
+{% endfor %}
+  </div>
+</section>
+{% endif %}
+</div>

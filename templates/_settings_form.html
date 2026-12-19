@@ -1,0 +1,60 @@
+{% import "_page.html" as page %}<div id="board" class="settings-page" data-hash-settings="{{ hash_settings }}">
+<form class="edit-form settings-form" data-dirty-save hx-post="/settings" hx-target="#board" hx-swap="outerHTML">
+  <input type="hidden" name="hash_settings" value="{{ hash_settings }}">
+  {% call(part) page::header("Settings", actions = false) %}{% if part == "desc" %}<p class="sub">How your dashboard looks and behaves. Changes go live on the next dashboard refresh.</p>{% endif %}{% endcall %}
+  <div class="settings-layout">
+  <nav class="settings-index" aria-label="Settings sections">
+    <ul>
+{% for s in sections %}      <li><a href="#{{ s.anchor() }}">{{ s.title }}</a></li>
+{% endfor %}    </ul>
+  </nav>
+  <div class="settings-main">
+{% for s in sections %}
+  {% let id = s.anchor() %}<section class="card settings-section" id="{{ id }}" tabindex="-1" aria-labelledby="{{ id }}-h">
+    <h2 id="{{ id }}-h">{{ s.title }}</h2>
+{% if !s.hint.is_empty() %}    <p class="hint">{{ s.hint }}</p>
+{% endif %}
+{% if !s.fields.is_empty() %}
+    <div class="fields-2">
+{% for f in s.fields %}
+      <label class="field{% if f.wide %} wide{% endif %}">{{ f.label }}
+{% if f.kind == "keep" %}
+        <textarea rows="3" readonly placeholder="contains secrets">
+{{ f.value }}</textarea><span class="badge">list or map, kept as is</span>
+{% else if f.kind == "textarea" %}
+        <textarea name="{{ f.name }}" rows="3">
+{{ f.value }}</textarea>
+{% else if f.kind == "choice" %}
+        <select name="{{ f.name }}">
+          <option value=""{% if f.value.is_empty() %} selected{% endif %}>Dashboard default</option>
+{% for o in f.options %}          <option value="{{ o }}"{% if f.value == *o %} selected{% endif %}>{{ o }}</option>
+{% endfor %}
+{% if !f.extra.is_empty() %}          <option value="{{ f.extra }}" selected>{{ f.extra }}</option>
+{% endif %}
+        </select>
+{% else if f.kind == "tri" %}
+        <select name="{{ f.name }}">
+          <option value=""{% if f.value.is_empty() %} selected{% endif %}>Dashboard default</option>
+          <option value="true"{% if f.value == "true" %} selected{% endif %}>Yes</option>
+          <option value="false"{% if f.value == "false" %} selected{% endif %}>No</option>
+        </select>
+{% else if f.kind == "num" %}
+        <input type="text" name="{{ f.name }}" value="{{ f.value }}" inputmode="decimal" placeholder="Auto">
+{% else %}
+        <input type="text" name="{{ f.name }}" value="{{ f.value }}" autocomplete="off">
+{% endif %}
+      </label>
+{% endfor %}
+    </div>
+{% endif %}
+{% if !s.html.is_empty() %}{{ s.html|safe }}{% endif %}
+{% if s.note_link %}    <p class="hint">Group layout is edited from each group on the Services board. <a href="/services">Go to Services</a></p>
+{% endif %}
+  </section>
+{% endfor %}
+  <div class="settings-end" aria-hidden="true"></div>
+  <footer class="form-actions save-card"><span class="save-note">Unsaved changes</span><button type="submit" class="btn btn-primary">Save changes</button></footer>
+  </div>
+  </div>
+</form>
+</div>

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Docker – Homepage admin{% endblock %}
+{% block nav_docker %} aria-current="page"{% endblock %}
+{% block content %}
+<div class="layout">
+{{ board|safe }}
+<aside id="panel" aria-label="Editor"></aside>
+</div>
+{% endblock %}

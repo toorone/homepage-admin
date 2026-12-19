@@ -1,0 +1,22 @@
+{% import "_icons.html" as ic %}{% import "_page.html" as page %}<div id="board" class="page-narrow" data-hash-docker="{{ hash_docker }}">
+{% call(part) page::header("Docker") %}{% if part == "desc" %}{% if !rows.is_empty() %}<p class="sub">{{ rows.len() }} Docker connection{% if rows.len() != 1 %}s{% endif %}. Services use them to show container status and to be discovered from Docker labels.</p>{% endif %}{% else if part == "actions" %}<button type="button" class="btn btn-primary" hx-get="/docker/add" hx-target="#panel">{% call ic::plus() %}{% endcall %}<span>Add connection</span></button>{% endif %}{% endcall %}
+{% if rows.is_empty() %}
+{% call(part) page::empty("No Docker connections yet", "Add one to show container status on services and to discover services from Docker labels.") %}{% if part == "icon" %}{% call ic::nav_docker() %}{% endcall %}{% else if part == "action" %}<button type="button" class="btn btn-primary" hx-get="/docker/add" hx-target="#panel">{% call ic::plus() %}{% endcall %}<span>Add connection</span></button>{% endif %}{% endcall %}
+{% else %}
+<section class="card list-card widget-list" style="--cable: var(--c5)">
+  <ul class="conn-list">
+{% for r in rows %}
+    <li class="item service">
+      <input type="hidden" name="name" value="{{ r.name }}">
+      <span class="tile" aria-hidden="true"><span class="initial">{{ r.initial }}</span></span>
+      <span class="meta"><span class="name">{{ r.name }}</span><span class="host">{{ r.summary }}</span></span>
+      <span class="acts">
+        <button type="button" class="icon-btn edit" hx-get="/docker/edit" hx-include="closest li" hx-target="#panel" title="Edit" aria-label="Edit {{ r.name }}">{% call ic::pencil() %}{% endcall %}</button>
+        <button type="button" class="icon-btn danger" hx-post="/docker/delete" hx-include="closest li" hx-target="#board" hx-swap="outerHTML" hx-confirm="Delete this connection?" data-confirm-title="Delete connection?" data-confirm-verb="Delete" data-confirm-body="The “{{ r.name }}” Docker connection will be removed. You can undo it for a few seconds afterwards." title="Delete" aria-label="Delete {{ r.name }}">{% call ic::trash() %}{% endcall %}</button>
+      </span>
+    </li>
+{% endfor %}
+  </ul>
+</section>
+{% endif %}
+</div>

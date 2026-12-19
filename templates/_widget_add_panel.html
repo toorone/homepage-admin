@@ -1,0 +1,15 @@
+{% import "_icons.html" as ic %}<form class="edit-form" hx-post="/widgets/new" hx-target="#board" hx-swap="outerHTML">
+  <header class="drawer-head">
+    <h3>Add widget</h3>
+    <button type="button" class="icon-btn close-panel" title="Close" aria-label="Close editor">{% call ic::close() %}{% endcall %}</button>
+  </header>
+  <div class="drawer-body">
+  <input type="hidden" name="hash_widgets" value="{{ hash_widgets }}">
+  <section class="form-section">
+    <label class="field">Widget type <input type="text" name="kind" list="widget-kinds" required autocomplete="off" placeholder="Pick or type a widget type"></label>
+    <datalist id="widget-kinds">{% for k in kinds %}<option value="{{ k }}">{% endfor %}</datalist>
+    <p class="hint">Pick a type from the list, or type any other type your Homepage version supports. You can fill in its options after adding it.</p>
+  </section>
+  </div>
+  <footer class="form-actions"><button type="submit" class="btn btn-primary">Add widget</button> <button type="button" class="btn btn-quiet close-panel">Cancel</button></footer>
+</form>

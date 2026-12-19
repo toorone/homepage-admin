@@ -1,0 +1,51 @@
+{% import "_icons.html" as ic %}<!doctype html>
+{% let th = crate::web::theme() %}<html lang="en" data-theme="{{ th.scheme }}" data-palette="{{ th.palette }}"{% if th.locked %} data-theme-locked{% endif %}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="{% if th.locked %}{{ th.scheme }}{% else %}dark light{% endif %}">
+{% if !th.locked %}<script>try{var t=localStorage.getItem('hpa-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+{% endif %}<title>{% block title %}Homepage admin{% endblock %}</title>
+<link rel="preload" href="/assets/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+  <a class="brand" href="/services">{% call ic::mark() %}{% endcall %}<span>Homepage admin</span></a><span class="brand-ver" title="homepage-admin {{ crate::VERSION }}">v{{ crate::VERSION }}</span>
+  <nav class="topnav" aria-label="Sections">
+    <a href="/services"{% block nav_services %}{% endblock %} title="Services">{% call ic::nav_services() %}{% endcall %}<span class="nav-label">Services</span></a>
+    <a href="/bookmarks"{% block nav_bookmarks %}{% endblock %} title="Bookmarks">{% call ic::nav_bookmarks() %}{% endcall %}<span class="nav-label">Bookmarks</span></a>
+    <a href="/widgets"{% block nav_widgets %}{% endblock %} title="Widgets">{% call ic::nav_widgets() %}{% endcall %}<span class="nav-label">Widgets</span></a>
+    <a href="/settings"{% block nav_settings %}{% endblock %} title="Settings">{% call ic::nav_settings() %}{% endcall %}<span class="nav-label">Settings</span></a>
+    <a href="/docker"{% block nav_docker %}{% endblock %} title="Docker">{% call ic::nav_docker() %}{% endcall %}<span class="nav-label">Docker</span></a>
+    <a href="/files"{% block nav_files %}{% endblock %} title="Files">{% call ic::nav_files() %}{% endcall %}<span class="nav-label">Files</span></a>
+    <a href="/history"{% block nav_history %}{% endblock %} title="History">{% call ic::nav_history() %}{% endcall %}<span class="nav-label">History</span></a>
+  </nav>
+  <span class="spacer"></span>
+  {% if !th.locked %}<button type="button" class="icon-btn theme-toggle" data-theme-toggle aria-label="Switch to light theme" title="Switch to light theme">{% call ic::sun() %}{% endcall %}{% call ic::moon() %}{% endcall %}</button>{% endif %}
+  {% if let Some(url) = crate::web::dashboard_url() %}<a class="btn btn-secondary dash-link" href="{{ url }}" target="_blank" rel="noopener" title="Open dashboard">{% call ic::external() %}{% endcall %}<span>Open dashboard</span></a>{% endif %}
+  </div>
+</header>
+{{ crate::update::notice_html()|safe }}<main class="shell">
+{% block content %}{% endblock %}
+</main>
+<div id="toasts" role="status" aria-live="polite"></div>
+<div id="confirm" class="dialog-scrim" data-kind="other" hidden>
+  <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body">
+    <span class="dialog-icon" aria-hidden="true"><span class="k-danger">{% call ic::trash() %}{% endcall %}</span><span class="k-restore">{% call ic::nav_history() %}{% endcall %}</span><span class="k-other">{% call ic::alert() %}{% endcall %}</span></span>
+    <div class="dialog-text">
+      <h2 id="confirm-title" class="dialog-title">Are you sure?</h2>
+      <p id="confirm-body" class="dialog-body"></p>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" id="confirm-cancel" class="btn btn-secondary">Cancel</button>
+      <button type="button" id="confirm-ok" class="btn btn-primary">Continue</button>
+    </div>
+  </div>
+</div>
+<script src="/assets/htmx.min.js"></script>
+<script src="/assets/Sortable.min.js"></script>
+<script src="/assets/app.js"></script>
+</body>
+</html>

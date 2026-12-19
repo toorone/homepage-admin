@@ -1,0 +1,25 @@
+{% macro row(prefix, r) %}
+<div class="kv-row">
+  <input type="hidden" name="{{ prefix }}_orig" value="{{ r.key }}">
+  <input type="text" class="kv-key" name="{{ prefix }}_key" value="{{ r.key }}" placeholder="Field name" autocomplete="off" aria-label="Field name">
+{% if r.mode == "keep" %}
+  <input type="hidden" name="{{ prefix }}_type" value="keep">
+  <input type="text" class="kv-value" name="{{ prefix }}_value" value="" readonly placeholder="contains secrets, kept as is">
+{% else %}
+  <select class="kv-type" name="{{ prefix }}_type" aria-label="Value type">{% for o in r.opts %}<option value="{{ o.v }}"{% if o.sel %} selected{% endif %}>{{ o.v }}</option>{% endfor %}</select>
+{% if r.mode == "secret" %}
+  <input type="password" class="kv-value" name="{{ prefix }}_value" value="" placeholder="unchanged" autocomplete="new-password">
+{% else %}
+  <textarea class="kv-value" name="{{ prefix }}_value" rows="1" placeholder="Value">{{ r.value }}</textarea>{% if r.mode == "env" %} <span class="badge">from environment</span>{% endif %}
+{% endif %}
+{% endif %}
+  <button type="button" class="icon-btn kv-del" title="Remove this field" aria-label="Remove this field"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+</div>
+{% endmacro %}
+<div class="kv" data-prefix="{{ prefix }}">
+  <div class="kv-rows">
+{% for r in rows %}{% call row(prefix, r) %}{% endcall %}{% endfor %}
+  </div>
+  <template class="kv-template">{% call row(prefix, blank) %}{% endcall %}</template>
+  <button type="button" class="btn btn-quiet btn-sm kv-add"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add field</span></button>
+</div>

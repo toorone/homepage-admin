@@ -1,0 +1,20 @@
+{% import "_icons.html" as ic %}<form class="edit-form" hx-post="/widgets/edit" hx-target="#board" hx-swap="outerHTML">
+  <header class="drawer-head">
+    <span class="tile tile-lg" aria-hidden="true"><span class="initial">{{ initial }}</span></span>
+    <h3>{{ kind }}</h3>
+    <button type="button" class="icon-btn close-panel" title="Close" aria-label="Close editor">{% call ic::close() %}{% endcall %}</button>
+  </header>
+  <div class="drawer-body">
+  <input type="hidden" name="index" value="{{ index }}">
+  <input type="hidden" name="hash_widgets" value="{{ hash_widgets }}">
+  <section class="form-section">
+    <label class="field">Widget type <input type="text" name="kind" value="{{ kind }}" list="widget-kinds" required autocomplete="off"></label>
+    <datalist id="widget-kinds">{% for k in kinds %}<option value="{{ k }}">{% endfor %}</datalist>
+  </section>
+  <section class="form-section">
+    <h4>Options</h4>
+    {{ extras|safe }}
+  </section>
+  </div>
+  <footer class="form-actions"><button type="submit" class="btn btn-primary">Save changes</button> <button type="button" class="btn btn-quiet close-panel">Cancel</button></footer>
+</form>

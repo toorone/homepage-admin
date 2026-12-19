@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% import "_page.html" as page %}
+{% block title %}Files – Homepage admin{% endblock %}
+{% block nav_files %} aria-current="page"{% endblock %}
+{% block content %}
+<section class="page-narrow files">
+  {% call(part) page::header("Files", actions = false) %}{% if part == "desc" %}<p class="sub">Edit the files Homepage reads directly. YAML files stay hidden until you ask, because they may include API keys.</p>{% endif %}{% endcall %}
+  <ul class="card list-card">
+  {% for f in files %}
+    <li><a class="lc-row" href="/files/{{ f.name }}">{% include "_file_tile.html" %}<span class="lc-text"><span class="lc-title">{{ f.name }}</span><span class="lc-sub">{{ f.purpose }}</span></span><span class="lc-chev">{% call ic::chevron() %}{% endcall %}</span></a></li>
+  {% endfor %}
+  </ul>
+</section>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% import "_icons.html" as ic %}{% import "_page.html" as page %}<div id="board" data-board="bookmarks" data-hash-bookmarks="{{ hash_bookmarks }}" data-hash-settings="{{ hash_settings }}" data-url-move="/bookmarks/move" data-url-reorder="/bookmarks/groups/reorder" data-url-tab="/bookmarks/groups/tab" data-url-tab-reorder="/tabs/reorder" data-url-new-item="/bookmarks/new" data-url-new-group="/bookmarks/groups/new" data-url-refresh="/bookmarks/board">
+{% call(part) page::header("Bookmarks") %}{% if part == "desc" %}{% if !groups.is_empty() %}<p class="sub">{{ total }} bookmark{% if total != 1 %}s{% endif %} in {{ groups.len() }} group{% if groups.len() != 1 %}s{% endif %}. Drag to reorder; changes go live on the next dashboard refresh.</p>{% endif %}{% else if part == "actions" %}<button type="button" class="btn btn-primary" data-act="new-group" data-parent="" data-prompt="Group name">{% call ic::plus() %}{% endcall %}<span>New group</span></button>{% endif %}{% endcall %}
+{% if !groups.is_empty() %}{% include "_tabbar.html" %}{% endif %}
+{% if groups.is_empty() %}
+{% call(part) page::empty("No bookmark groups yet", "Create a group, then add bookmarks to it. They appear on your dashboard as soon as it reloads.") %}{% if part == "icon" %}{% call ic::nav_bookmarks() %}{% endcall %}{% else if part == "action" %}<button type="button" class="btn btn-primary" data-act="new-group" data-parent="" data-prompt="Group name">{% call ic::plus() %}{% endcall %}<span>New group</span></button>{% endif %}{% endcall %}
+{% endif %}
+<div class="groups" data-parent="">
+{% for g in groups %}
+<section class="group" style="--cable: var(--c{{ g.hue }})" data-path="{{ g.path }}" data-name="{{ g.name }}" data-tab="{{ g.tab }}">
+  <header class="group-head">
+    <span class="handle" title="Drag to move this group">{% call ic::grip() %}{% endcall %}</span>
+    <h2 class="name">{{ g.name }}</h2>
+    <span class="count" title="Bookmarks in this group">{{ g.rows.len() }}</span>
+    {% if !tabs.is_empty() %}{% if g.tab.is_empty() %}<span class="tab-badge every">Every tab</span>{% else %}<span class="tab-badge">{{ g.tab }}</span>{% endif %}{% endif %}
+    <span class="acts">
+      <button type="button" class="icon-btn edit" hx-get="/bookmarks/groups/edit?path={{ g.path }}" hx-target="#panel" title="Edit group" aria-label="Edit group {{ g.name }}">{% call ic::sliders() %}{% endcall %}</button>
+      <button type="button" class="icon-btn danger" hx-post="/bookmarks/delete" hx-vals='{"path": "{{ g.path }}"}' hx-target="#board" hx-swap="outerHTML" hx-confirm="Delete group and everything in it?" data-confirm-title="Delete group?" data-confirm-verb="Delete" data-confirm-body="{% if g.rows.len() == 0 %}“{{ g.name }}” will be removed.{% else %}“{{ g.name }}” and its {{ g.rows.len() }} bookmark{% if g.rows.len() != 1 %}s{% endif %} will be removed.{% endif %} You can undo it for a few seconds afterwards." title="Delete group" aria-label="Delete group {{ g.name }}">{% call ic::trash() %}{% endcall %}</button>
+    </span>
+  </header>
+  <ul class="items" data-parent="{{ g.path }}">
+{% for r in g.rows %}
+    <li class="item service" data-path="{{ r.path }}">
+      <span class="handle" title="Drag to move">{% call ic::grip() %}{% endcall %}</span>
+      <span class="tile" aria-hidden="true"><span class="initial">{{ r.initial }}</span>{% if !r.icon_url.is_empty() %}<img src="{{ r.icon_url }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}</span>
+      <span class="meta"><span class="name">{{ r.name }}</span>{% if !r.host.is_empty() %}<span class="host">{{ r.host }}</span>{% endif %}</span>
+      <span class="acts">
+        <button type="button" class="icon-btn edit" hx-get="/bookmarks/edit?path={{ r.path }}" hx-target="#panel" title="Edit" aria-label="Edit {{ r.name }}">{% call ic::pencil() %}{% endcall %}</button>
+        <button type="button" class="icon-btn" hx-post="/bookmarks/duplicate" hx-vals='{"path": "{{ r.path }}"}' hx-target="#board" hx-swap="outerHTML" title="Duplicate" aria-label="Duplicate {{ r.name }}">{% call ic::copy() %}{% endcall %}</button>
+        <button type="button" class="icon-btn danger" hx-post="/bookmarks/delete" hx-vals='{"path": "{{ r.path }}"}' hx-target="#board" hx-swap="outerHTML" hx-confirm="Delete this bookmark?" data-confirm-title="Delete bookmark?" data-confirm-verb="Delete" data-confirm-body="“{{ r.name }}” will be removed from “{{ g.name }}”. You can undo it for a few seconds afterwards." title="Delete" aria-label="Delete {{ r.name }}">{% call ic::trash() %}{% endcall %}</button>
+      </span>
+    </li>
+{% endfor %}
+  </ul>
+  <button type="button" class="add-service" data-act="new-service" data-parent="{{ g.path }}" data-prompt="Bookmark name">{% call ic::plus() %}{% endcall %}<span>Add bookmark</span></button>
+</section>
+{% endfor %}
+</div>
+</div>

@@ -1,0 +1,14 @@
+{% import "_icons.html" as ic %}<form class="edit-form" hx-post="/docker/new" hx-target="#board" hx-swap="outerHTML">
+  <header class="drawer-head">
+    <h3>Add connection</h3>
+    <button type="button" class="icon-btn close-panel" title="Close" aria-label="Close editor">{% call ic::close() %}{% endcall %}</button>
+  </header>
+  <div class="drawer-body">
+  <input type="hidden" name="hash_docker" value="{{ hash_docker }}">
+  <section class="form-section">
+    <label class="field">Connection name <input type="text" name="name" required autocomplete="off" placeholder="my-docker"></label>
+    <p class="hint">Services refer to the connection by this name. It starts out using the local Docker socket; you can change that after adding it.</p>
+  </section>
+  </div>
+  <footer class="form-actions"><button type="submit" class="btn btn-primary">Add connection</button> <button type="button" class="btn btn-quiet close-panel">Cancel</button></footer>
+</form>

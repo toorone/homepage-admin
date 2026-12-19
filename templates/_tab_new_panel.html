@@ -1,0 +1,21 @@
+{% import "_icons.html" as ic %}<form class="edit-form" hx-post="/tabs/new" hx-target="#board" hx-swap="outerHTML">
+  <header class="drawer-head">
+    <h3>New tab</h3>
+    <button type="button" class="icon-btn close-panel" title="Close" aria-label="Close editor">{% call ic::close() %}{% endcall %}</button>
+  </header>
+  <div class="drawer-body">
+  <input type="hidden" name="board" value="{{ board }}">
+  <input type="hidden" name="hash_settings" value="{{ hash_settings }}">
+  <section class="form-section">
+    <label class="field">Name <input type="text" name="name" required></label>
+  </section>
+  <section class="form-section">
+    <h4>Groups on this tab</h4>
+    <p class="hint">Pick at least one group. Homepage only shows a tab that has a group on it. A group moved here leaves its old tab.{% if board == "bookmarks" %} Giving a bookmark group a tab moves it up beside your service groups on the dashboard.{% endif %}</p>
+    <ul class="check-list">
+{% for (g, cur, shared) in groups %}      <li><label><input type="checkbox" name="groups" value="{{ g }}"><span class="check-name">{{ g }}{% if shared %}<span class="check-note">Shares its tab with the service group of the same name.</span>{% endif %}</span>{% if cur.is_empty() %}<span class="check-aside">Every tab</span>{% else %}<span class="check-aside">On {{ cur }}</span>{% endif %}</label></li>
+{% endfor %}    </ul>
+  </section>
+  </div>
+  <footer class="form-actions"><button type="submit" class="btn btn-primary">Create tab</button> <button type="button" class="btn btn-quiet close-panel">Cancel</button></footer>
+</form>

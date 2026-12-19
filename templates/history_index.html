@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% import "_page.html" as page %}
+{% block title %}History – Homepage admin{% endblock %}
+{% block nav_history %} aria-current="page"{% endblock %}
+{% block content %}
+<section class="page-narrow history">
+  {% call(part) page::header("History", actions = false) %}{% if part == "desc" %}<p class="sub">Every save keeps a copy of the file as it was. Pick a file to compare or restore an earlier version.</p>{% endif %}{% endcall %}
+  <ul class="card list-card">
+  {% for f in files %}
+    <li><a class="lc-row" href="/history/{{ f.name }}">{% include "_file_tile.html" %}<span class="lc-text"><span class="lc-title">{{ f.name }}</span></span><span class="lc-meta{% if f.count == 0 %} none{% endif %}">{% if f.count == 0 %}No backups{% else %}{{ f.count }} backup{% if f.count != 1 %}s{% endif %}{% endif %}</span><span class="lc-chev">{% call ic::chevron() %}{% endcall %}</span></a></li>
+  {% endfor %}
+  </ul>
+</section>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% import "_icons.html" as ic %}{% import "_page.html" as page %}<div id="board" class="page-narrow" data-hash-widgets="{{ hash_widgets }}" data-url-move="/widgets/move" data-url-refresh="/widgets/list">
+{% call(part) page::header("Widgets") %}{% if part == "desc" %}{% if !rows.is_empty() %}<p class="sub">{{ rows.len() }} info widget{% if rows.len() != 1 %}s{% endif %} in the header of your dashboard. Drag to reorder; changes go live on the next dashboard refresh.</p>{% endif %}{% else if part == "actions" %}<button type="button" class="btn btn-primary" hx-get="/widgets/add" hx-target="#panel">{% call ic::plus() %}{% endcall %}<span>Add widget</span></button>{% endif %}{% endcall %}
+{% if rows.is_empty() %}
+{% call(part) page::empty("No info widgets yet", "Info widgets such as the clock, search box or weather sit at the top of your dashboard. Add one to get started.") %}{% if part == "icon" %}{% call ic::nav_widgets() %}{% endcall %}{% else if part == "action" %}<button type="button" class="btn btn-primary" hx-get="/widgets/add" hx-target="#panel">{% call ic::plus() %}{% endcall %}<span>Add widget</span></button>{% endif %}{% endcall %}
+{% else %}
+<section class="card list-card widget-list" style="--cable: var(--c3)">
+  <ul class="items" data-parent="">
+{% for r in rows %}
+    <li class="item service" data-path="{{ r.index }}">
+      <span class="handle" title="Drag to move">{% call ic::grip() %}{% endcall %}</span>
+      <span class="tile" aria-hidden="true"><span class="initial">{{ r.initial }}</span></span>
+      <span class="meta"><span class="name">{{ r.kind }}</span>{% if !r.summary.is_empty() %}<span class="host">{{ r.summary }}</span>{% endif %}</span>
+      <span class="acts">
+        <button type="button" class="icon-btn edit" hx-get="/widgets/edit?index={{ r.index }}" hx-target="#panel" title="Edit" aria-label="Edit {{ r.kind }}">{% call ic::pencil() %}{% endcall %}</button>
+        <button type="button" class="icon-btn" hx-post="/widgets/duplicate" hx-vals='{"index": "{{ r.index }}"}' hx-target="#board" hx-swap="outerHTML" title="Duplicate" aria-label="Duplicate {{ r.kind }}">{% call ic::copy() %}{% endcall %}</button>
+        <button type="button" class="icon-btn danger" hx-post="/widgets/delete" hx-vals='{"index": "{{ r.index }}"}' hx-target="#board" hx-swap="outerHTML" hx-confirm="Delete this widget?" data-confirm-title="Delete widget?" data-confirm-verb="Delete" data-confirm-body="The “{{ r.kind }}” widget will be removed. You can undo it for a few seconds afterwards." title="Delete" aria-label="Delete {{ r.kind }}">{% call ic::trash() %}{% endcall %}</button>
+      </span>
+    </li>
+{% endfor %}
+  </ul>
+</section>
+{% endif %}
+</div>
