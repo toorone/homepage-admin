@@ -382,7 +382,7 @@ async fn choice_and_number_validation() {
 async fn unknown_stored_choice_is_kept_and_shown() {
     let t = app_with("title: x\ntheme: sepia\nheaderStyle: fancy\ncardBlur: \"\"\n");
     let (_, _, body) = get(&t.app, "/settings").await;
-    assert!(body.contains("<option value=\"sepia\" selected>"));
+    assert!(body.contains("<input type=\"radio\" name=\"theme\" value=\"sepia\" checked>"));
     let before = read(&t, "settings.yaml");
     assert_eq!(submit(&t, |_| {}).await, StatusCode::OK);
     assert_eq!(read(&t, "settings.yaml"), before);
@@ -489,4 +489,14 @@ async fn stored_decimal_column_count_survives_an_unedited_save() {
     let t = app_with(src);
     assert_eq!(submit(&t, |_| {}).await, StatusCode::OK);
     assert_eq!(read(&t, "settings.yaml"), src);
+}
+
+#[tokio::test]
+async fn choice_selects_say_homepage_default() {
+    let t = app();
+    let (s, _, html) = get(&t.app, "/settings").await;
+    assert_eq!(s, StatusCode::OK);
+    assert!(html.contains("<select class=\"select\""), "{html}");
+    assert!(html.contains(">Homepage default</option>"), "{html}");
+    assert!(!html.contains("Dashboard default"), "{html}");
 }

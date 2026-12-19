@@ -1,4 +1,4 @@
-{% import "_page.html" as page %}<div id="board" class="settings-page" data-hash-settings="{{ hash_settings }}">
+{% import "_page.html" as page %}{% import "_docs.html" as docs %}{% import "_seg.html" as sg %}<div id="board" class="settings-page" data-hash-settings="{{ hash_settings }}">
 <form class="edit-form settings-form" data-dirty-save hx-post="/settings" hx-target="#board" hx-swap="outerHTML">
   <input type="hidden" name="hash_settings" value="{{ hash_settings }}">
   {% call(part) page::header("Settings", actions = false) %}{% if part == "desc" %}<p class="sub">How your dashboard looks and behaves. Changes go live on the next dashboard refresh.</p>{% endif %}{% endcall %}
@@ -12,11 +12,23 @@
 {% for s in sections %}
   {% let id = s.anchor() %}<section class="card settings-section" id="{{ id }}" tabindex="-1" aria-labelledby="{{ id }}-h">
     <h2 id="{{ id }}-h">{{ s.title }}</h2>
+    {% call docs::link(s.doc_url.as_str(), s.title) %}{% endcall %}
 {% if !s.hint.is_empty() %}    <p class="hint">{{ s.hint }}</p>
 {% endif %}
 {% if !s.fields.is_empty() %}
     <div class="fields-2">
 {% for f in s.fields %}
+{% if f.kind == "seg" %}
+      <fieldset class="field seg-field{% if f.wide %} wide{% endif %}">
+        <legend>{{ f.label }}</legend>
+        {% call sg::seg(f.name, f.value, &f.pairs, "Homepage default") %}{% endcall %}
+      </fieldset>
+{% else if f.kind == "tri" %}
+      <fieldset class="field seg-field{% if f.wide %} wide{% endif %}">
+        <legend>{{ f.label }}</legend>
+        {% call sg::seg(f.name, f.value, [("true", "Yes"), ("false", "No")], "Homepage default") %}{% endcall %}
+      </fieldset>
+{% else %}
       <label class="field{% if f.wide %} wide{% endif %}">{{ f.label }}
 {% if f.kind == "keep" %}
         <textarea rows="3" readonly placeholder="contains secrets">
@@ -25,18 +37,12 @@
         <textarea name="{{ f.name }}" rows="3">
 {{ f.value }}</textarea>
 {% else if f.kind == "choice" %}
-        <select name="{{ f.name }}">
-          <option value=""{% if f.value.is_empty() %} selected{% endif %}>Dashboard default</option>
+        <select class="select" name="{{ f.name }}">
+          <option value=""{% if f.value.is_empty() %} selected{% endif %}>Homepage default</option>
 {% for o in f.options %}          <option value="{{ o }}"{% if f.value == *o %} selected{% endif %}>{{ o }}</option>
 {% endfor %}
 {% if !f.extra.is_empty() %}          <option value="{{ f.extra }}" selected>{{ f.extra }}</option>
 {% endif %}
-        </select>
-{% else if f.kind == "tri" %}
-        <select name="{{ f.name }}">
-          <option value=""{% if f.value.is_empty() %} selected{% endif %}>Dashboard default</option>
-          <option value="true"{% if f.value == "true" %} selected{% endif %}>Yes</option>
-          <option value="false"{% if f.value == "false" %} selected{% endif %}>No</option>
         </select>
 {% else if f.kind == "num" %}
         <input type="text" name="{{ f.name }}" value="{{ f.value }}" inputmode="decimal" placeholder="Auto">
@@ -44,11 +50,12 @@
         <input type="text" name="{{ f.name }}" value="{{ f.value }}" autocomplete="off">
 {% endif %}
       </label>
+{% endif %}
 {% endfor %}
     </div>
 {% endif %}
 {% if !s.html.is_empty() %}{{ s.html|safe }}{% endif %}
-{% if s.note_link %}    <p class="hint">Group layout is edited from each group on the Services board. <a href="/services">Go to Services</a></p>
+{% if s.note_link %}    <p class="hint">Group layout is edited from each group on the Services board. <a href="/services">Go to Services</a> {% call docs::link(crate::web::docs::url("/configs/settings/#layout"), "layout") %}{% endcall %}</p>
 {% endif %}
   </section>
 {% endfor %}

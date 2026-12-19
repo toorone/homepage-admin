@@ -652,19 +652,10 @@ async fn unknown_layout_style_survives_an_unedited_save() {
     );
     let (_, _, html) = get(&t.app, "/groups/settings?path=0").await;
     assert!(
-        html.contains("<option value=\"grid\" selected>grid</option>"),
+        html.contains("<input type=\"radio\" name=\"style\" value=\"grid\" checked>"),
         "{html}"
     );
-    let style_select = html
-        .split("name=\"style\"")
-        .nth(1)
-        .and_then(|r| r.split("</select>").next())
-        .unwrap();
-    assert_eq!(
-        style_select.matches(" selected").count(),
-        1,
-        "{style_select}"
-    );
+    assert_eq!(html.matches("name=\"style\" value=").count(), 4, "{html}");
     let before = read(&t, "settings.yaml");
     let (s, _, _) = post_h(
         &t,

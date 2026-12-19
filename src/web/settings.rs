@@ -133,11 +133,13 @@ const STUB: &str =
 struct Fld {
     name: String,
     label: &'static str,
-    /// `text`, `textarea`, `keep`, `choice`, `tri` or `num`.
+    /// `text`, `textarea`, `keep`, `choice`, `seg`, `tri` or `num`.
     kind: &'static str,
     wide: bool,
     value: String,
     options: Vec<&'static str>,
+    /// The (value, label) pairs of a `seg` field.
+    pairs: Vec<(&'static str, &'static str)>,
     /// A stored value outside `options`, shown as an extra selected option.
     extra: String,
 }
@@ -148,6 +150,8 @@ struct Sec {
     fields: Vec<Fld>,
     html: String,
     note_link: bool,
+    /// The matching section of Homepage's settings docs.
+    doc_url: String,
 }
 
 impl Sec {
@@ -183,6 +187,7 @@ fn field(
         wide,
         value: String::new(),
         options: Vec::new(),
+        pairs: Vec::new(),
         extra: String::new(),
     };
     match kind {
@@ -192,11 +197,17 @@ fn field(
             f.value = tf.value;
         }
         Kind::Choice(opts) => {
-            f.kind = "choice";
-            f.options = opts.to_vec();
             f.value = text(m, stored);
-            if !f.value.is_empty() && !opts.contains(&f.value.as_str()) {
-                f.extra = f.value.clone();
+            if opts.len() <= 4 {
+                // The segmented control shows an unknown stored value itself.
+                f.kind = "seg";
+                f.pairs = opts.iter().map(|o| (*o, *o)).collect();
+            } else {
+                f.kind = "choice";
+                f.options = opts.to_vec();
+                if !f.value.is_empty() && !opts.contains(&f.value.as_str()) {
+                    f.extra = f.value.clone();
+                }
             }
         }
         Kind::Tri => {
@@ -211,8 +222,22 @@ fn field(
     f
 }
 
+/// The anchor on Homepage's settings docs page for a Settings section.
+fn doc_anchor(title: &str) -> &'static str {
+    match title {
+        "General" => "#title",
+        "Appearance" => "#theme",
+        "Background" => "#background-image",
+        "Behaviour" => "#hide-widget-error-messages",
+        "Quick launch" => "#quick-launch",
+        "Providers" => "#providers",
+        _ => "",
+    }
+}
+
 fn section(title: &'static str, fields: Vec<Fld>) -> Sec {
     Sec {
+        doc_url: super::docs::url(&format!("/configs/settings/{}", doc_anchor(title))),
         title,
         hint: String::new(),
         fields,
@@ -268,6 +293,7 @@ pub fn render_form(l: &Loaded) -> Result<String, AppError> {
         wide: true,
         value: image,
         options: Vec::new(),
+        pairs: Vec::new(),
         extra: String::new(),
     }];
     bg.push(field(

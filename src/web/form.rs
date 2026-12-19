@@ -6,10 +6,12 @@
 //! blank submission keeps what is stored. See `crate::secrets`.
 
 use super::AppError;
+use crate::apply;
 use crate::kv::{self, KvType};
 use crate::secrets::{is_plain_placeholder, is_secret_key};
 use crate::yaml::{Mapping, Value};
 use askama::Template;
+use std::borrow::Cow;
 use std::collections::HashSet;
 
 pub(crate) fn render<T: Template>(t: &T) -> Result<String, AppError> {
@@ -21,13 +23,116 @@ pub(crate) struct Opt {
     pub(crate) sel: bool,
 }
 
+/// One suggestion of a type picker (`templates/_combo.html`): the value it
+/// fills in, its display title and the docs page the widget link follows.
+pub(crate) struct ComboOpt {
+    pub(crate) value: &'static str,
+    pub(crate) title: &'static str,
+    pub(crate) doc: String,
+}
+
 /// One row of the "other fields" editor. `mode` is `plain`, `env`, `secret`
 /// or `keep` (a list or map that holds secrets: shown as a stub, kept as is).
+/// `shape` picks the value control of a `plain` row: `scalar` (text box),
+/// `bool` (switch), `list` / `map` (sub-rows, one per item, in `sub`) or
+/// `yaml` (anything deeper: a YAML code box). Whatever the control, the
+/// posted value is the row's textarea, which keeps `value` until edited.
 pub(crate) struct KvRow {
     pub(crate) key: String,
     pub(crate) value: String,
     pub(crate) mode: &'static str,
     pub(crate) opts: Vec<Opt>,
+    pub(crate) shape: &'static str,
+    pub(crate) sub: Vec<KvSub>,
+}
+
+/// One item of a flat list or map shown as sub-rows. `ty` is `string`,
+/// `number` or `boolean`; `key` is empty for a list item. `null` marks a
+/// stored null (shown as empty text): left empty, it is written back as null.
+pub(crate) struct KvSub {
+    pub(crate) key: String,
+    pub(crate) ty: &'static str,
+    pub(crate) value: String,
+    pub(crate) null: bool,
+}
+
+impl KvRow {
+    /// The selected type (what `<prefix>_type` posts).
+    pub(crate) fn ty(&self) -> &'static str {
+        self.opts
+            .iter()
+            .find(|o| o.sel)
+            .map(|o| o.v)
+            .unwrap_or("auto")
+    }
+}
+
+impl Opt {
+    /// Title and screen-reader label of a type button.
+    pub(crate) fn title(&self) -> &'static str {
+        match self.v {
+            "auto" => "Auto",
+            "string" => "Text",
+            "number" => "Number",
+            "boolean" => "Yes/No",
+            "list" => "List",
+            _ => "Group",
+        }
+    }
+}
+
+/// A sub-row for a scalar, or `None` for anything else.
+fn sub_of(key: String, v: &Value) -> Option<KvSub> {
+    let ty = match v {
+        // A line break would not survive a one-line box.
+        Value::String(s) if s.contains('\n') => return None,
+        Value::Null | Value::String(_) => "string",
+        // Only numbers the sub-row writes back exactly: plain integers within
+        // what a browser holds exactly, and plain decimals. Others (1e-7, .inf,
+        // huge integers) keep the YAML box.
+        Value::Number(n) => {
+            let d = kv::display(v);
+            let exact_int = n.as_i64().is_some_and(|i| i.unsigned_abs() <= 1 << 53);
+            if !kv::is_plain_number(&d) || (n.is_i64() || n.is_u64()) && !exact_int {
+                return None;
+            }
+            "number"
+        }
+        Value::Bool(_) => "boolean",
+        _ => return None,
+    };
+    Some(KvSub {
+        key,
+        ty,
+        value: kv::display(v),
+        null: v.is_null(),
+    })
+}
+
+/// The value control for `v`, and its sub-rows for a flat list or map.
+fn shape_of(v: &Value) -> (&'static str, Vec<KvSub>) {
+    match v {
+        Value::Bool(_) => ("bool", Vec::new()),
+        Value::Sequence(s) => {
+            let sub: Option<Vec<KvSub>> = s
+                .iter()
+                .map(|i| match i {
+                    Value::Null => None,
+                    _ => sub_of(String::new(), i),
+                })
+                .collect();
+            sub.map_or(("yaml", Vec::new()), |sub| ("list", sub))
+        }
+        Value::Mapping(m) => {
+            let sub: Option<Vec<KvSub>> = m
+                .iter()
+                .map(|(k, v)| sub_of(k.as_str()?.to_string(), v))
+                .collect();
+            sub.map_or(("yaml", Vec::new()), |sub| ("map", sub))
+        }
+        Value::Tagged(_) => ("yaml", Vec::new()),
+        _ => ("scalar", Vec::new()),
+    }
 }
 
 fn opts(selected: KvType) -> Vec<Opt> {
@@ -62,6 +167,8 @@ fn kv_row(key: &str, v: &Value) -> KvRow {
             value: String::new(),
             mode: "keep",
             opts: Vec::new(),
+            shape: "scalar",
+            sub: Vec::new(),
         };
     }
     if let Some(s) = v.as_str() {
@@ -71,6 +178,8 @@ fn kv_row(key: &str, v: &Value) -> KvRow {
                 value: s.to_string(),
                 mode: "env",
                 opts: opts(KvType::String),
+                shape: "scalar",
+                sub: Vec::new(),
             };
         }
     }
@@ -80,13 +189,18 @@ fn kv_row(key: &str, v: &Value) -> KvRow {
             value: String::new(),
             mode: "secret",
             opts: opts(kv::type_of(v)),
+            shape: "scalar",
+            sub: Vec::new(),
         };
     }
+    let (shape, sub) = shape_of(v);
     KvRow {
         key: key_s,
         value: kv::display(v),
         mode: "plain",
         opts: opts(kv::type_of(v)),
+        shape,
+        sub,
     }
 }
 
@@ -117,6 +231,8 @@ pub(crate) fn kv_rows_masked(m: &Mapping, known: &[&str]) -> Vec<KvRow> {
                 value: String::new(),
                 mode: "secret",
                 opts: opts(kv::type_of(v)),
+                shape: "scalar",
+                sub: Vec::new(),
             })
         })
         .collect()
@@ -128,6 +244,7 @@ struct KvRows {
     prefix: &'static str,
     rows: Vec<KvRow>,
     blank: KvRow,
+    blank_sub: KvSub,
 }
 
 pub(crate) fn render_kv(prefix: &'static str, rows: Vec<KvRow>) -> Result<String, AppError> {
@@ -136,16 +253,24 @@ pub(crate) fn render_kv(prefix: &'static str, rows: Vec<KvRow>) -> Result<String
         value: String::new(),
         mode: "plain",
         opts: opts(KvType::Auto),
+        shape: "scalar",
+        sub: Vec::new(),
     };
     render(&KvRows {
         prefix,
         rows,
         blank,
+        blank_sub: KvSub {
+            key: String::new(),
+            ty: "string",
+            value: String::new(),
+            null: false,
+        },
     })
 }
 
 pub(crate) struct SecretField {
-    pub(crate) name: &'static str,
+    pub(crate) name: Cow<'static, str>,
     pub(crate) label: &'static str,
     pub(crate) has_value: bool,
     /// The env placeholder, when the stored value is one (safe to show).
@@ -155,7 +280,7 @@ pub(crate) struct SecretField {
 pub(crate) fn secret_field(
     m: Option<&Mapping>,
     key: &str,
-    name: &'static str,
+    name: impl Into<Cow<'static, str>>,
     label: &'static str,
 ) -> SecretField {
     let v = m.and_then(|m| m.get(key));
@@ -165,7 +290,7 @@ pub(crate) fn secret_field(
         .unwrap_or("")
         .to_string();
     SecretField {
-        name,
+        name: name.into(),
         label,
         has_value: v.is_some_and(|v| !v.is_null()),
         env,
@@ -178,7 +303,7 @@ pub(crate) fn text(m: &Mapping, key: &str) -> String {
 
 /// Is this a value a single text field cannot hold (a list, map or tagged value)?
 pub(crate) fn is_structured(v: &Value) -> bool {
-    matches!(v, Value::Sequence(_) | Value::Mapping(_) | Value::Tagged(_))
+    apply::is_structured(v)
 }
 
 /// A known text field. `mode` is `text`, `textarea` (the value has a line
@@ -229,100 +354,35 @@ pub(crate) fn tri(m: &Mapping, key: &str) -> String {
 // ---- applying forms -----------------------------------------------------------
 
 pub(crate) fn key(k: &str) -> Value {
-    Value::String(k.to_string())
+    apply::key(k)
 }
 
-/// Text field: non-empty sets (in place), empty removes.
-///
-/// Left alone: a stored list, map or tagged value (the panel shows it
-/// read-only), and a value that already displays as the posted text once
-/// browser line breaks (CRLF, a trailing CR) are normalised, so an unedited
-/// save keeps its type, line breaks and surrounding whitespace.
+// The save rules live in `crate::apply` (one implementation, shared with the
+// info widget schemas); these wrappers turn their messages into `Invalid`.
+
+/// See [`apply::set_text`].
 pub(crate) fn set_text(m: &mut Mapping, k: &str, raw: &str) {
-    let norm = raw.replace("\r\n", "\n");
-    let norm = norm.strip_suffix('\r').unwrap_or(&norm);
-    let t = norm.trim();
-    if let Some(v) = m.get(k) {
-        if is_structured(v) {
-            return;
-        }
-        let shown = kv::display(v);
-        if shown == norm || shown == t {
-            return;
-        }
-    }
-    if t.is_empty() {
-        m.shift_remove(k);
-    } else {
-        m.insert(key(k), Value::String(t.to_string()));
-    }
+    apply::set_text(m, k, raw)
 }
 
-/// `""` removes the key (a stored non-boolean is left alone), else sets a boolean.
+/// See [`apply::set_tri`].
 pub(crate) fn set_tri(m: &mut Mapping, k: &str, raw: &str) -> Result<(), AppError> {
-    match raw.trim() {
-        "" => {
-            if matches!(m.get(k), Some(Value::Bool(_))) {
-                m.shift_remove(k);
-            }
-        }
-        "true" => {
-            m.insert(key(k), Value::Bool(true));
-        }
-        "false" => {
-            m.insert(key(k), Value::Bool(false));
-        }
-        _ => {
-            return Err(AppError::Invalid(format!(
-                "field {k}: must be true or false"
-            )))
-        }
-    }
-    Ok(())
+    apply::set_tri(m, k, raw).map_err(AppError::Invalid)
 }
 
-/// Choice field: `""` removes; a value in `allowed` (or what is stored as it
-/// displays, so an unknown or non-string stored value survives an unedited save) sets; anything else is
-/// rejected.
+/// See [`apply::set_choice`].
 pub(crate) fn set_choice(
     m: &mut Mapping,
     k: &str,
     raw: &str,
     allowed: &[&str],
 ) -> Result<(), AppError> {
-    let r = raw.trim();
-    if r.is_empty() {
-        m.shift_remove(k);
-    } else if m.get(k).map(kv::display).as_deref() == Some(r) {
-        // Unchanged: keep the stored value as it is.
-    } else if allowed.contains(&r) {
-        m.insert(key(k), Value::String(r.to_string()));
-    } else {
-        return Err(AppError::Invalid(format!(
-            "field {k}: must be one of {}",
-            allowed.join(", ")
-        )));
-    }
-    Ok(())
+    apply::set_choice(m, k, raw, allowed).map_err(AppError::Invalid)
 }
 
-/// Number field: a value that already displays as the posted text is left
-/// untouched, `""` removes, an integer or a decimal sets, else rejected.
+/// See [`apply::set_number`].
 pub(crate) fn set_number(m: &mut Mapping, k: &str, raw: &str) -> Result<(), AppError> {
-    let r = raw.trim();
-    if r.is_empty() {
-        m.shift_remove(k);
-    } else if m.get(k).map(kv::display).as_deref() != Some(r) {
-        let v = if let Ok(n) = r.parse::<i64>() {
-            Value::Number(n.into())
-        } else if let Some(f) = r.parse::<f64>().ok().filter(|f| f.is_finite()) {
-            Value::Number(f.into())
-        } else {
-            return Err(AppError::Invalid(format!("field {k}: must be a number")));
-        };
-        m.insert(key(k), v);
-    }
-    Ok(())
+    apply::set_number(m, k, raw).map_err(AppError::Invalid)
 }
 
 /// Whole-number field (column counts, percentages): a value that already
@@ -344,13 +404,9 @@ pub(crate) fn set_uint(m: &mut Mapping, k: &str, label: &str, raw: &str) -> Resu
     Ok(())
 }
 
-/// Secret field: `clear` removes, blank keeps, anything else sets.
+/// See [`apply::set_secret`].
 pub(crate) fn set_secret(m: &mut Mapping, k: &str, raw: &str, clear: &str) {
-    if !clear.is_empty() {
-        m.shift_remove(k);
-    } else if !raw.trim().is_empty() {
-        m.insert(key(k), Value::String(raw.trim().to_string()));
-    }
+    apply::set_secret(m, k, raw, clear)
 }
 
 pub(crate) struct Row {
@@ -498,6 +554,41 @@ fn apply_rows_with(
     }
     *m = out;
     Ok(())
+}
+
+/// The options of a segmented control: (value, label) pairs.
+pub trait SegOptions {
+    fn has(&self, value: &str) -> bool;
+}
+
+impl<S: AsRef<str>, L> SegOptions for [(S, L)] {
+    fn has(&self, value: &str) -> bool {
+        self.iter().any(|(v, _)| v.as_ref() == value)
+    }
+}
+
+impl<S: AsRef<str>, L, const N: usize> SegOptions for [(S, L); N] {
+    fn has(&self, value: &str) -> bool {
+        self[..].has(value)
+    }
+}
+
+impl<S: AsRef<str>, L> SegOptions for Vec<(S, L)> {
+    fn has(&self, value: &str) -> bool {
+        self[..].has(value)
+    }
+}
+
+impl<T: SegOptions + ?Sized> SegOptions for &T {
+    fn has(&self, value: &str) -> bool {
+        (**self).has(value)
+    }
+}
+
+/// Whether `value` is the value of one of the options (used by the `seg`
+/// macro to add an extra option for an unknown stored value).
+pub fn seg_has<P: SegOptions + ?Sized>(options: &P, value: &str) -> bool {
+    options.has(value)
 }
 
 #[cfg(test)]

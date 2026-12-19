@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-19
+
+### Added
+- Links to Homepage's documentation next to each place where you set options: services, widgets, bookmarks, groups, settings, Docker and the environment-variable hints.
+- Add widget is now a picker of cards, one per widget, each with a short description. Clicking a card adds that widget and opens its form. "Other type…" is still there for anything the cards don't cover.
+- The 14 info widgets (clock, search, weather and so on) have their own forms with proper controls: switches, choices and number boxes, instead of a plain list of fields. Options the form doesn't know are kept as they are.
+- The widget type in a service's editor is a searchable picker. Type to narrow the list, or type a type that isn't listed.
+
+### Changed
+- New services, groups and bookmarks are named in a dialog inside the admin, not the browser's own pop-up. A name that is taken or not allowed shows its message in the dialog, and nothing is created.
+- Short choices in Settings and in the editors are segmented buttons, and the remaining drop-downs are styled to match the admin.
+- The key/value field list has a type toggle (text, number, on/off), switches for on/off values and sub-rows for nested values. Saving without editing still leaves the file unchanged.
+
 ## [1.0.2] - 2026-12-19
 
 ### Fixed
@@ -76,7 +89,8 @@ First public release, built for Homepage v2.10.0.
 #### Docker image
 - Multi-stage image on distroless, built for `linux/amd64` and `linux/arm64`, with a built-in `HEALTHCHECK`, `PUID`/`PGID` privilege drop.
 
-[Unreleased]: https://github.com/toorone/homepage-admin/compare/v1.0.2...HEAD
+[Unreleased]: https://github.com/toorone/homepage-admin/compare/v1.0.3...HEAD
+[1.0.3]: https://github.com/toorone/homepage-admin/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/toorone/homepage-admin/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/toorone/homepage-admin/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/toorone/homepage-admin/releases/tag/v1.0.0

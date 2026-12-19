@@ -1,0 +1,22 @@
+{#- A type picker: a text box with a filtered list of suggestions. Any text
+  can be typed; picking a suggestion only fills the box. assets/app.js does
+  the rest (filtering, arrows, Enter, Escape, the docs link).
+
+  {% import "_combo.html" as cb %}
+  {% call cb::combo("kind", kind, "Widget type", kinds, "Pick or type a widget type") %}{% endcall %}
+
+  `options` are `ComboOpt`s (value, title, doc: the docs page of that
+  option). `required` makes the browser insist on a value. -#}
+{%- macro combo(name, value, label, options, placeholder, required = false) -%}
+<div class="field combo-field">
+  <label for="combo-{{ name }}">{{ label }}</label>
+  <div class="combo">
+    <input type="text" id="combo-{{ name }}" role="combobox" aria-expanded="false" aria-controls="combo-{{ name }}-list" aria-autocomplete="list" name="{{ name }}" value="{{ value }}" autocomplete="off" spellcheck="false"{% if !placeholder.is_empty() %} placeholder="{{ placeholder }}"{% endif %}{% if required %} required{% endif %}>
+    <ul class="combo-list" id="combo-{{ name }}-list" role="listbox" aria-label="{{ label }} suggestions" hidden>
+    {%- for o in options %}
+      <li role="option" id="combo-{{ name }}-{{ loop.index0 }}" data-value="{{ o.value }}" data-title="{{ o.title }}" data-doc="{{ o.doc }}" aria-selected="false">{% if o.title != o.value %}<span class="combo-title">{{ o.title }}</span><span class="combo-value">{{ o.value }}</span>{% else %}<span class="combo-title">{{ o.value }}</span>{% endif %}</li>
+    {%- endfor %}
+    </ul>
+  </div>
+</div>
+{%- endmacro -%}

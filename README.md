@@ -12,9 +12,9 @@ It runs as a second container next to Homepage and edits the same `config` folde
 
 ## What it does
 
-- **Services**: groups and services on a drag-and-drop board. Reorder services, move them between groups, reorder groups, nest subgroups, and set each group's layout (tab, style, columns, header, icon). Each service opens a side panel with its fields, its widget (type, URL, credentials masked) and a key/value editor for everything else. Services Homepage discovers from container labels or Kubernetes are shown read-only below the board.
+- **Services**: groups and services on a drag-and-drop board. Reorder services, move them between groups, reorder groups, nest subgroups, and set each group's layout (tab, style, columns, header, icon). Each service opens a side panel with its fields, its widget (searchable type picker, URL, credentials masked) and a key/value editor for everything else. Services Homepage discovers from container labels or Kubernetes are shown read-only below the board.
 - **Bookmarks**: the same board for bookmark groups and bookmarks.
-- **Widgets**: the info widgets in your dashboard header (clock, search, weather, resources, ...) as a sortable list with per-widget options.
+- **Widgets**: the info widgets in your dashboard header (clock, search, weather, resources, ...) as a sortable list, added from a card picker, each with its own form of switches, choices and fields.
 - **Settings**: title, theme, colour, background, layout and behaviour as a form, plus an "Other settings" editor for any key the form doesn't know. Provider API keys are always hidden.
 - **Docker**: the connections in `docker.yaml` (host and port, or a socket).
 - **Files**: `custom.css`, `custom.js`, `kubernetes.yaml`, `proxmox.yaml`, and a raw editor for every YAML file.
@@ -33,6 +33,8 @@ It runs as a second container next to Homepage and edits the same `config` folde
 | Editing a service | Every delete asks first, and can be undone |
 | ![Settings](docs/screenshots/settings.png) | ![History](docs/screenshots/history.png) |
 | Settings | History with one-click restore |
+| ![The widget picker, a grid of cards](docs/screenshots/widget-picker.png) | ![The Date and time widget form](docs/screenshots/widget-form.png) |
+| Add a widget by picking its card | Each info widget has its own form |
 
 <p align="center"><img src="docs/screenshots/mobile.png" alt="The Services board on a phone" width="300"></p>
 

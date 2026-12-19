@@ -93,25 +93,13 @@ assert.deepStrictEqual(groupsEl.children, [gA, gB], 'the group is put back where
 gA.dataset.tab = '';
 board.dataset.urlTab = urlTab;
 
-// Add buttons post to the board's own endpoints.
+// Add buttons ask for a name in the dialog (see name_dialog.js); with no
+// endpoint on the board they do nothing, and never use window.prompt.
 const click = (b) => handlers.click.forEach((h) => h({ target: { closest: (s) => (s === 'button[data-act]' ? b : null) } }));
-promptAnswer = '  New one ';
-click({ dataset: { act: 'new-service', parent: '0' } });
-assert.deepStrictEqual(posts.pop(), { verb: 'POST', url: '/bookmarks/new', values: { parent: '0', name: 'New one' } });
-assert.strictEqual(prompts.pop(), 'Service name');
-click({ dataset: { act: 'new-group', parent: '' } });
-assert.deepStrictEqual(posts.pop(), { verb: 'POST', url: '/bookmarks/groups/new', values: { parent: '', name: 'New one' } });
-assert.strictEqual(prompts.pop(), 'Group name');
-promptAnswer = '   ';
-click({ dataset: { act: 'new-group', parent: '' } });
-assert.strictEqual(posts.length, nPosts, 'a blank name posts nothing');
-prompts.length = 0;
-// No endpoint: no prompt at all.
 const urlNewGroup = board.dataset.urlNewGroup;
 delete board.dataset.urlNewGroup;
-promptAnswer = 'X';
 click({ dataset: { act: 'new-group', parent: '' } });
-assert.deepStrictEqual(prompts, [], 'does not ask for a name it cannot use');
+assert.deepStrictEqual(prompts, [], 'window.prompt is never used');
 assert.strictEqual(posts.length, nPosts);
 board.dataset.urlNewGroup = urlNewGroup;
 

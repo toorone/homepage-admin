@@ -27,11 +27,13 @@ const kvDel = (inForm) => {
   return { closest: (s) => (s === '.kv-del' ? btn : s === '[data-dirty-save]' ? inForm : null) };
 };
 
+let drawerDirty = false;
+const panel = { innerHTML: '<form>', querySelector: (s) => (s === 'form.dirty' && drawerDirty ? {} : null) };
 global.window = { addEventListener: (n, f) => { (winHandlers[n] = winHandlers[n] || []).push(f); } };
 global.document = {
   body: { addEventListener: (n, f) => { (bodyHandlers[n] = bodyHandlers[n] || []).push(f); } },
   addEventListener() {},
-  getElementById: () => null,
+  getElementById: (id) => (id === 'panel' ? panel : null),
   querySelectorAll: (s) => (s === '[data-dirty-save].dirty' ? (form.classes.has('dirty') ? [form] : []) : []),
 };
 global.htmx = {};
@@ -88,4 +90,12 @@ const addBtn = { closest: (s) => (s === '.kv' ? kv : s === '[data-dirty-save]' ?
 fire('click', { target: { closest: (s) => (s === '.kv-add' ? addBtn : null) } });
 assert.strictEqual(appended.length, 1, 'a row was added');
 assert.ok(form.classes.has('dirty'), 'adding a row marks the form dirty');
+
+// A dirty drawer form (not data-dirty-save) also guards leaving the page.
+form.classes.delete('dirty');
+assert.ok(!leave().defaultPrevented, 'clean again: not blocked');
+drawerDirty = true;
+assert.ok(leave().defaultPrevented, 'dirty drawer form: leaving asks for confirmation');
+drawerDirty = false;
+assert.ok(!leave().defaultPrevented, 'saved drawer: not blocked');
 console.log('dirty_save ok');

@@ -145,6 +145,18 @@ def dark_shots(browser, repo, out):
         dup = row_button(page, ".item.service", 6, ".icon-btn[title=Duplicate]")
         post_and_wait(page, "/services/duplicate", dup.click)
 
+        # The widget card picker, then the Date & time form.
+        open_page(page, "/widgets")
+        page.click("text=Add widget")
+        page.wait_for_selector("#panel .kind-grid", state="visible")
+        page.wait_for_timeout(600)
+        shot(page, out, "widget-picker")
+        open_page(page, "/widgets")
+        row_button(page, ".item.service", 0, ".icon-btn.edit").click()
+        page.wait_for_selector("#panel form", state="visible")
+        page.wait_for_timeout(600)
+        shot(page, out, "widget-form")
+
         open_page(page, "/history/services.yaml")
         shot(page, out, "history")
         ctx.close()

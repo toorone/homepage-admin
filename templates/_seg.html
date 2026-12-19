@@ -1,0 +1,23 @@
+{#- A segmented choice: one radio per option, styled by `.seg`.
+
+  {% import "_seg.html" as sg %}
+  {% call sg::seg("header", header, [("true", "Show"), ("false", "Hide")], "Homepage default") %}
+
+  `options` are (value, label) pairs. `default_label` is "" for no default
+  option, or the label of the value="" option, which comes first. A `value`
+  that matches no option is shown as an extra checked option labelled with
+  the raw value, so an unedited save keeps it. Put it inside a fieldset
+  with a legend: that names the group. -#}
+{%- macro seg(name, value, options, default_label) -%}
+<div class="seg" role="radiogroup">
+{%- if !default_label.is_empty() %}
+  <label><input type="radio" name="{{ name }}" value=""{% if value.is_empty() %} checked{% endif %}><span>{{ default_label }}</span></label>
+{%- endif %}
+{%- for o in options %}
+  <label><input type="radio" name="{{ name }}" value="{{ o.0 }}"{% if value == o.0 %} checked{% endif %}><span>{{ o.1 }}</span></label>
+{%- endfor %}
+{%- if !value.is_empty() && !crate::web::form::seg_has(options, value) %}
+  <label><input type="radio" name="{{ name }}" value="{{ value }}" checked><span>{{ value }}</span></label>
+{%- endif %}
+</div>
+{%- endmacro -%}

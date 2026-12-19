@@ -58,6 +58,11 @@ static INT: LazyLock<regex::Regex> =
 static FLOAT: LazyLock<regex::Regex> =
     LazyLock::new(|| regex::Regex::new(r"^-?(0|[1-9]\d*)\.\d+$").unwrap());
 
+/// Is `s` a plain integer or decimal (the only numbers the editor writes)?
+pub fn is_plain_number(s: &str) -> bool {
+    INT.is_match(s) || FLOAT.is_match(s)
+}
+
 fn number(raw: &str) -> Option<Value> {
     if INT.is_match(raw) {
         if let Ok(i) = raw.parse::<i64>() {

@@ -95,6 +95,7 @@ struct EditPage {
     purpose: &'static str,
     locked: bool,
     editor: String,
+    docs_path: &'static str,
 }
 
 pub async fn page(
@@ -113,6 +114,7 @@ pub async fn page(
         purpose: purpose(f),
         locked,
         editor,
+        docs_path: super::docs::file(f.file_name()),
     })?;
     let mut resp = Html(html).into_response();
     resp.headers_mut()

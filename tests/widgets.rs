@@ -100,7 +100,13 @@ async fn list_shows_kinds_in_order() {
     let (s, _, add) = get(&t.app, "/widgets/add").await;
     assert_eq!(s, StatusCode::OK);
     for k in KNOWN_KINDS {
-        assert!(add.contains(&format!("<option value=\"{k}\">")), "{k}");
+        assert!(
+            add.contains(&format!(
+                "role=\"option\" id=\"combo-kind-{}\" data-value=\"{k}\"",
+                KNOWN_KINDS.iter().position(|x| *x == k).unwrap()
+            )),
+            "{k}"
+        );
     }
     assert!(add.contains("hx-post=\"/widgets/new\""));
 }
@@ -234,7 +240,7 @@ async fn widget_secret_never_rendered() {
     let (_, _, panel) = get(&t.app, "/widgets/edit?index=4").await;
     let mut form = browser_form(&panel);
     for (k, v) in form.iter_mut() {
-        if k == "extra_value" && v == "metric" {
+        if k == "f_units" && v == "metric" {
             *v = "imperial".into();
         }
     }
@@ -257,10 +263,12 @@ async fn edit_changes_kind_and_options() {
             *v = "greeting".into();
         }
     }
-    form.push(("extra_orig".into(), "".into()));
-    form.push(("extra_key".into(), "text".into()));
-    form.push(("extra_type".into(), "string".into()));
-    form.push(("extra_value".into(), "Hello".into()));
+    // The form of the type it was opened as (resources) saves; "text" is a
+    // new More field.
+    form.push(("more_orig".into(), "".into()));
+    form.push(("more_key".into(), "text".into()));
+    form.push(("more_type".into(), "string".into()));
+    form.push(("more_value".into(), "Hello".into()));
     let pairs: Vec<(&str, &str)> = form.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
     let (s, h, b) = post(&t.app, "/widgets/edit", &pairs).await;
     assert_eq!(s, StatusCode::OK, "{b}");

@@ -44,6 +44,22 @@
     </div>
   </div>
 </div>
+<div id="name-dialog" class="dialog-scrim" hidden>
+  <div class="dialog dialog-name" role="dialog" aria-modal="true" aria-labelledby="name-title">
+    <div class="dialog-text">
+      <h2 id="name-title" class="dialog-title">New</h2>
+      <div class="name-field">
+        <label for="name-input">Name</label>
+        <input id="name-input" type="text" autocomplete="off" spellcheck="false" aria-describedby="name-error">
+        <p id="name-error" class="name-error" role="alert" hidden></p>
+      </div>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" id="name-cancel" class="btn btn-secondary">Cancel</button>
+      <button type="button" id="name-ok" class="btn btn-primary" disabled>Create</button>
+    </div>
+  </div>
+</div>
 <script src="/assets/htmx.min.js"></script>
 <script src="/assets/Sortable.min.js"></script>
 <script src="/assets/app.js"></script>

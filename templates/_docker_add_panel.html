@@ -1,6 +1,7 @@
-{% import "_icons.html" as ic %}<form class="edit-form" hx-post="/docker/new" hx-target="#board" hx-swap="outerHTML">
+{% import "_icons.html" as ic %}{% import "_docs.html" as docs %}<form class="edit-form" hx-post="/docker/new" hx-target="#board" hx-swap="outerHTML">
   <header class="drawer-head">
     <h3>Add connection</h3>
+    {% call docs::link(crate::web::docs::url("/configs/docker/"), "Docker") %}{% endcall %}
     <button type="button" class="icon-btn close-panel" title="Close" aria-label="Close editor">{% call ic::close() %}{% endcall %}</button>
   </header>
   <div class="drawer-body">

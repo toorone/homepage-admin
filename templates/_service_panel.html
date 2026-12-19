@@ -1,8 +1,9 @@
-{% import "_icons.html" as ic %}{% import "_form_macros.html" as fm %}
+{% import "_icons.html" as ic %}{% import "_docs.html" as docs %}{% import "_seg.html" as sg %}{% import "_form_macros.html" as fm %}{% import "_combo.html" as cb %}
 <form class="edit-form" hx-post="/services/save" hx-target="#board" hx-swap="outerHTML">
   <header class="drawer-head">
     <span class="tile tile-lg" aria-hidden="true"><img alt="" data-icon-preview{% if !icon_preview.is_empty() %} src="{{ icon_preview }}"{% endif %} onerror="this.removeAttribute('src')"></span>
     <h3>{{ name }}</h3>
+    {% call docs::link(crate::web::docs::url("/configs/services/#services"), "services") %}{% endcall %}
     <button type="button" class="icon-btn close-panel" title="Close" aria-label="Close editor">{% call ic::close() %}{% endcall %}</button>
   </header>
   <div class="drawer-body">
@@ -18,27 +19,28 @@
   </section>
   <section class="form-section">
     <h4>Status</h4>
+    <p class="section-docs">{% call docs::link(crate::web::docs::url("/configs/services/#site-monitor"), "site monitor", "", "Site monitor docs") %}{% endcall %}{% call docs::link(crate::web::docs::url("/configs/services/#ping"), "ping", "", "Ping docs") %}{% endcall %}{% call docs::link(crate::web::docs::url("/configs/services/#docker-integration"), "Docker integration", "", "Docker docs") %}{% endcall %}</p>
     {% call fm::textf(site_monitor) %}{% endcall %}
     {% call fm::textf(ping) %}{% endcall %}
     <div class="row-2">
       {% call fm::textf(server) %}{% endcall %}
       {% call fm::textf(container) %}{% endcall %}
     </div>
-    <div class="row-2">
-      {% call fm::textf(target) %}{% endcall %}
-      <label class="field">Show stats
-        <select name="showStats">
-          <option value=""{% if show_stats.is_empty() %} selected{% endif %}>Dashboard default</option>
-          <option value="true"{% if show_stats == "true" %} selected{% endif %}>Show</option>
-          <option value="false"{% if show_stats == "false" %} selected{% endif %}>Hide</option>
-        </select>
-      </label>
-    </div>
+    {% call fm::textf(target) %}{% endcall %}
+    <fieldset class="field seg-field">
+      <legend>Show stats</legend>
+      {% call sg::seg("showStats", show_stats, [("true", "Show"), ("false", "Hide")], "Homepage default") %}{% endcall %}
+    </fieldset>
   </section>
   <section class="form-section">
     <h4>Widget</h4>
+    <p class="section-docs">{% call docs::link(widget_doc.as_str(), "this widget", " data-docs-widget") %}{% endcall %}</p>
     <div class="row-2">
+      {% if widget_type.mode == "text" %}
+      {% call cb::combo("widget_type", widget_type.value, "Type", widget_types, "Pick or type a widget type") %}{% endcall %}
+      {% else %}
       {% call fm::textf(widget_type) %}{% endcall %}
+      {% endif %}
       {% call fm::textf(widget_username) %}{% endcall %}
     </div>
     {% call fm::textf(widget_url) %}{% endcall %}

@@ -99,7 +99,16 @@
     run();
   }
 
-  document.body.addEventListener('toast', function (e) { showToast(e.detail); });
+  document.body.addEventListener('toast', function (e) {
+    // A failure of the name dialog's request is shown in the dialog.
+    if (nameReq && e.detail && e.detail.kind === 'error') {
+      // A conflict (reload toast) needs its Reload action: close the dialog and show it.
+      if (!e.detail.reload) return;
+      nameReq = null;
+      closeName();
+    }
+    showToast(e.detail);
+  });
 
   // ---- drawer ---------------------------------------------------------------------
   // #panel is the edit drawer. While it holds a panel, body has class
@@ -139,7 +148,8 @@
     inerted.forEach(function (el) { el.inert = false; });
     inerted = [];
     var keep = [];
-    if (confirmOpen()) keep = [dlgEl('confirm')];
+    if (nameOpen()) keep = [dlgEl('name-dialog')];
+    else if (confirmOpen()) keep = [dlgEl('confirm')];
     else if (panelOpen()) keep = [document.getElementById('panel'), backdropEl];
     if (!keep.length) return;
     keep.push(document.getElementById('toasts'));
@@ -214,7 +224,9 @@
   // Remember what asked for a panel, to return focus there on close.
   document.body.addEventListener('htmx:beforeRequest', function (e) {
     var d = e.detail;
-    if (d && d.target && d.target.id === 'panel' && d.elt) drawerTrigger = d.elt;
+    // A request with no source element (openPanel's) reports the body: keep the
+    // button that opened the first panel as the place focus goes back to.
+    if (d && d.target && d.target.id === 'panel' && d.elt && d.elt !== document.body) drawerTrigger = d.elt;
   });
   document.body.addEventListener('htmx:afterSwap', syncDrawer);
 
@@ -308,11 +320,12 @@
   // The drawer's Escape comes after the dialog's (capture, above), so an
   // Escape that cancels the dialog never also closes the drawer.
   document.addEventListener('keydown', function (e) {
-    if (e.key !== 'Escape' || e.defaultPrevented || !panelOpen() || confirmOpen()) return;
+    if (e.key !== 'Escape' || e.defaultPrevented || !panelOpen() || confirmOpen() || nameOpen()) return;
     var t = e.target;
     // In a code editor Escape is the way out of Tab-indenting, not a close;
-    // in a select or a suggestion list it closes the list.
-    if (t && t.matches && t.matches('textarea[data-code], select, input[list]')) return;
+    // in a select it closes the list. (A type picker's list marks its own
+    // Escape handled, so it never gets here.)
+    if (t && t.matches && t.matches('textarea[data-code], select')) return;
     requestClose();
   });
 
@@ -400,12 +413,19 @@
 
   document.body.addEventListener('htmx:responseError', function (e) {
     var xhr = e.detail.xhr;
+    if (ownReq(e.detail)) {
+      var m = xhr && typeof xhr.responseText === 'string' ? xhr.responseText.trim() : '';
+      // Only a plain-text message (a 4xx the server wrote) is shown as it is.
+      finishNameReq(m && xhr.status < 500 && m.charAt(0) !== '<' ? m : 'Request failed (' + (xhr && xhr.status) + ').');
+      return;
+    }
     if (xhr && !xhr.getResponseHeader('HX-Trigger')) {
       showToast({ kind: 'error', msg: 'Request failed (' + xhr.status + ').' });
     }
     if (dragPost) { dragPost = false; refetchBoard(); }
   });
-  document.body.addEventListener('htmx:sendError', function () {
+  document.body.addEventListener('htmx:sendError', function (e) {
+    if (ownReq(e.detail)) { finishNameReq('Could not reach the server.'); return; }
     showToast({ kind: 'error', msg: 'Could not reach the server.' });
     if (dragPost) { dragPost = false; refetchBoard(); }
   });
@@ -474,6 +494,156 @@
     htmx.ajax('POST', url, { values: values, target: '#board', swap: 'outerHTML' });
   }
 
+  // ---- name dialog ----------------------------------------------------------------
+  // #name-dialog (base.html) asks for the name of a new service, group or
+  // bookmark. askName({ title, label }, onSubmit): onSubmit(name, done) sends
+  // the request; done(message) keeps the dialog open with that message beside
+  // the field, done(null) closes it. Create (or Enter) works once while a
+  // request is pending. Focus returns to the button that opened it.
+  var nameDlg = null; // { onSubmit, trigger, pending } while open
+  var nameWired = false;
+
+  function nameOpen() { return !!nameDlg; }
+
+  function nameSync() {
+    var v = dlgEl('name-input').value || '';
+    dlgEl('name-ok').disabled = !!nameDlg.pending || v.trim() === '';
+  }
+
+  function nameShowError(msg) {
+    var er = dlgEl('name-error');
+    er.textContent = msg || '';
+    er.hidden = !msg;
+    var inp = dlgEl('name-input');
+    if (msg) inp.setAttribute('aria-invalid', 'true'); else inp.removeAttribute('aria-invalid');
+  }
+
+  function wireNameDialog() {
+    if (nameWired) return;
+    var root = dlgEl('name-dialog');
+    if (!root) return;
+    nameWired = true;
+    dlgEl('name-input').addEventListener('input', function () {
+      if (!nameDlg) return;
+      nameShowError('');
+      nameSync();
+    });
+    dlgEl('name-ok').addEventListener('click', submitName);
+    dlgEl('name-cancel').addEventListener('click', closeName);
+    var downOnScrim = false;
+    root.addEventListener('mousedown', function (e) { downOnScrim = e.target === root; });
+    root.addEventListener('click', function (e) {
+      if (e.target === root && downOnScrim) closeName();
+      downOnScrim = false;
+    });
+  }
+
+  function askName(o, onSubmit, trigger) {
+    var root = dlgEl('name-dialog');
+    if (!root) return;
+    wireNameDialog();
+    var a = document.activeElement;
+    if (!a || a === document.body) a = trigger || null;
+    nameDlg = { onSubmit: onSubmit, trigger: a, pending: false };
+    dlgEl('name-title').textContent = o.title || 'New';
+    var lab = root.querySelector && root.querySelector('label[for="name-input"]');
+    if (lab && o.label) lab.textContent = o.label;
+    var inp = dlgEl('name-input');
+    inp.value = '';
+    nameShowError('');
+    nameSync();
+    root.hidden = false;
+    document.body.classList.add('dialog-open');
+    syncInert();
+    inp.focus({ preventScroll: true });
+  }
+
+  function closeName() {
+    var d = nameDlg;
+    if (!d) return;
+    nameDlg = null;
+    // A request still pending is no longer the dialog's: its answer shows as usual.
+    nameReq = null;
+    dlgEl('name-dialog').hidden = true;
+    document.body.classList.remove('dialog-open');
+    syncInert();
+    var t = d.trigger;
+    if (t && t.focus && document.body.contains && document.body.contains(t)) { t.focus({ preventScroll: true }); return; }
+    // The trigger went with the old board (a created item swaps #board).
+    var b = document.getElementById('board');
+    if (b && b.focus) {
+      if (b.setAttribute && !(b.hasAttribute && b.hasAttribute('tabindex'))) b.setAttribute('tabindex', '-1');
+      b.focus({ preventScroll: true });
+    }
+  }
+
+  function submitName() {
+    var d = nameDlg;
+    if (!d || d.pending) return;
+    var name = (dlgEl('name-input').value || '').trim();
+    if (!name) return;
+    d.pending = true;
+    nameSync();
+    nameShowError('');
+    d.onSubmit(name, function (err) {
+      if (nameDlg !== d) return;
+      d.pending = false;
+      if (err) {
+        nameShowError(err);
+        nameSync();
+        dlgEl('name-input').focus({ preventScroll: true });
+      } else {
+        closeName();
+      }
+    });
+  }
+
+  // The request behind the dialog: its failure is shown in the dialog, not as
+  // a toast or a board refetch, so the answer is read from htmx's own events.
+  var nameReq = null; // { done, xhr } of the dialog's pending request
+  function ownReq(d) { return !!(nameReq && nameReq.xhr && d && d.xhr === nameReq.xhr); }
+  function finishNameReq(err) {
+    var r = nameReq;
+    nameReq = null;
+    if (r) r.done(err);
+  }
+  document.body.addEventListener('htmx:beforeRequest', function (e) {
+    if (nameReq && !nameReq.xhr && e.detail) nameReq.xhr = e.detail.xhr;
+  });
+  function postName(url, values, done) {
+    nameReq = { done: done, xhr: null };
+    dragPost = false;
+    htmx.ajax('POST', url, { values: values, target: '#board', swap: 'outerHTML' });
+  }
+  document.body.addEventListener('htmx:afterRequest', function (e) {
+    var d = e.detail;
+    if (!ownReq(d)) return;
+    finishNameReq(d.successful ? null : 'Request failed. Try again.');
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (!nameDlg) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      if (e.stopPropagation) e.stopPropagation();
+      closeName();
+    } else if (e.key === 'Enter') {
+      var cancel = dlgEl('name-cancel');
+      if (e.repeat) { e.preventDefault(); return; }
+      if (e.isComposing) return;
+      // Enter on Cancel is Cancel's own press; anywhere else it creates.
+      if (e.target === cancel || document.activeElement === cancel) return;
+      e.preventDefault();
+      submitName();
+    } else if (e.key === 'Tab') {
+      e.preventDefault();
+      var all = [dlgEl('name-input'), dlgEl('name-cancel'), dlgEl('name-ok')].filter(function (x) { return !x.disabled; });
+      var i = all.indexOf(document.activeElement);
+      var n = i < 0 ? (e.shiftKey ? all.length - 1 : 0) : (i + (e.shiftKey ? all.length - 1 : 1)) % all.length;
+      all[n].focus({ preventScroll: true });
+    }
+  }, true);
+
   document.body.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('button[data-act]');
     if (!b) return;
@@ -481,9 +651,10 @@
     // No endpoint on this board: do nothing, and don't ask for a name first.
     var url = boardUrl(act === 'new-service' ? 'urlNewItem' : 'urlNewGroup');
     if (!url) return;
-    var name = window.prompt(b.dataset.prompt || (act === 'new-service' ? 'Service name' : 'Group name'));
-    if (!name || !name.trim()) return;
-    post(url, { parent: b.dataset.parent, name: name.trim() });
+    var parent = b.dataset.parent;
+    askName({ title: b.dataset.title || (act === 'new-service' ? 'New service' : 'New group') }, function (name, done) {
+      postName(url, { parent: parent, name: name }, done);
+    }, b);
   });
 
   // ---- drag and drop ----------------------------------------------------------
@@ -634,7 +805,7 @@
   });
   if (typeof window.addEventListener === 'function') {
     window.addEventListener('beforeunload', function (e) {
-      if (!document.querySelectorAll('[data-dirty-save].dirty').length) return;
+      if (!document.querySelectorAll('[data-dirty-save].dirty').length && !panelDirty()) return;
       e.preventDefault();
       e.returnValue = '';
     });
@@ -649,12 +820,323 @@
     if (add) {
       var kv = add.closest('.kv');
       var tpl = kv.querySelector('template.kv-template');
-      kv.querySelector('.kv-rows').appendChild(tpl.content.cloneNode(true));
+      var frag = tpl.content.cloneNode(true);
+      var newKey = frag.querySelector && frag.querySelector('.kv-key');
+      kv.querySelector('.kv-rows').appendChild(frag);
+      if (newKey) newKey.focus();
       markDirty(add);
       return;
     }
     var del = t.closest('.kv-del');
-    if (del) { del.closest('.kv-row').remove(); markDirty(del); }
+    if (del) { del.closest('.kv-row').remove(); markDirty(del); return; }
+    kvClick(t);
+  });
+
+  // ---- field list (_kv_rows.html) ---------------------------------------------
+  // Each row posts its textarea.kv-value. The type buttons, the switch and the
+  // sub-rows are only controls: when one is used, the textarea (and the hidden
+  // _type) is rewritten and an input event is fired so the form is marked
+  // dirty. A row nobody touches keeps the server's text exactly.
+  // Sub-rows (.kv-subs[data-kind=list|map] > .kv-sub-rows > .kv-sub) are
+  // reusable: subsJson(box) serialises any such box.
+  var KV_SHAPE = { auto: 'scalar', string: 'scalar', number: 'scalar', boolean: 'bool', list: 'list', map: 'map' };
+  // Same numbers as src/kv.rs: plain integers and decimals.
+  var KV_NUM = /^-?(0|[1-9]\d*)(\.\d+)?$/;
+
+  function fire(el, name) {
+    var ev;
+    try { ev = new Event(name, { bubbles: true }); } catch (x) { ev = document.createEvent('Event'); ev.initEvent(name, true, false); }
+    el.dispatchEvent(ev);
+  }
+  function switchOn(sw) { return sw.getAttribute('aria-checked') === 'true'; }
+  function setSwitch(sw, on) { sw.setAttribute('aria-checked', on ? 'true' : 'false'); }
+  function checkedType(group) {
+    var r = group.querySelector('[role=radio][aria-checked="true"]');
+    return r ? r.getAttribute('data-type') : '';
+  }
+  function pickRadio(group, ty) {
+    Array.prototype.forEach.call(group.querySelectorAll('[role=radio]'), function (b) {
+      var on = b.getAttribute('data-type') === ty;
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+      b.setAttribute('tabindex', on ? '0' : '-1');
+    });
+  }
+
+  // One sub-row as JSON text, or null when it is left empty.
+  function subJson(sub, kind) {
+    var ty = checkedType(sub.querySelector('.kv-sub-types')) || 'string';
+    var raw = sub.querySelector('.kv-sub-value').value;
+    var val;
+    if (ty === 'boolean') val = switchOn(sub.querySelector('.kv-sub-switch')) ? 'true' : 'false';
+    else if (ty === 'number' && KV_NUM.test(raw.trim())) val = raw.trim();
+    else if (raw === '' && sub.hasAttribute('data-null')) val = 'null';
+    else val = JSON.stringify(raw);
+    // Only a row added here and left empty is left out; a stored empty
+    // item (or blank name) is written back as it was.
+    var fresh = sub.hasAttribute('data-new');
+    if (kind === 'map') {
+      var k = sub.querySelector('.kv-sub-key').value;
+      if (fresh && !k.trim()) return null;
+      return JSON.stringify(fresh ? k.trim() : k) + ':' + val;
+    }
+    if (fresh && ty === 'string' && raw === '') return null;
+    return val;
+  }
+  // A box of sub-rows as a JSON array (list) or object (map) with typed values:
+  // numbers that parse become numbers, yes/no becomes true/false.
+  function subsJson(box) {
+    var kind = box.getAttribute('data-kind');
+    var parts = [];
+    Array.prototype.forEach.call(box.querySelectorAll('.kv-sub'), function (sub) {
+      if (sub.closest('template')) return;
+      var j = subJson(sub, kind);
+      if (j !== null) parts.push(j);
+    });
+    return kind === 'map' ? '{' + parts.join(',') + '}' : '[' + parts.join(',') + ']';
+  }
+  function kvValue(row) { return row.querySelector('textarea.kv-value'); }
+  // Write a row's textarea from its switch or sub-rows, and announce it.
+  function kvSync(row) {
+    var ta = kvValue(row);
+    if (!ta) return;
+    var shape = row.getAttribute('data-shape');
+    if (shape === 'bool') ta.value = switchOn(row.querySelector('.kv-switch')) ? 'true' : 'false';
+    else if (shape === 'list' || shape === 'map') ta.value = subsJson(row.querySelector('.kv-subs'));
+    fire(ta, 'input');
+  }
+  function subsChanged(box) {
+    var row = box.closest('.kv-row');
+    if (row) kvSync(row);
+  }
+  function setSubType(sub, ty) {
+    var input = sub.querySelector('.kv-sub-value');
+    var sw = sub.querySelector('.kv-sub-switch');
+    var was = checkedType(sub.querySelector('.kv-sub-types'));
+    if (was === ty) return;
+    pickRadio(sub.querySelector('.kv-sub-types'), ty);
+    if (ty === 'boolean') {
+      setSwitch(sw, input.value.trim() === 'true');
+      input.value = '';
+    } else if (was === 'boolean') {
+      input.value = switchOn(sw) ? 'true' : 'false';
+    }
+    input.hidden = ty === 'boolean';
+    sw.hidden = ty !== 'boolean';
+  }
+  // Append a sub-row (blank, or for a scalar `v` when given).
+  function addSub(box, v) {
+    var tpl = box.querySelector('template.kv-sub-template');
+    var frag = tpl.content.cloneNode(true);
+    var sub = frag.querySelector('.kv-sub');
+    box.querySelector('.kv-sub-rows').appendChild(frag);
+    if (!v) sub.setAttribute('data-new', '');
+    if (v) {
+      sub.querySelector('.kv-sub-key').value = v.key || '';
+      setSubType(sub, v.ty);
+      if (v.ty === 'boolean') setSwitch(sub.querySelector('.kv-sub-switch'), v.value === 'true');
+      else sub.querySelector('.kv-sub-value').value = v.value;
+    }
+    return sub;
+  }
+  function subFocus(box, sub) {
+    var k = sub.querySelector('.kv-sub-key');
+    if (box.getAttribute('data-kind') === 'map') { k.focus(); return; }
+    var v = sub.querySelector('.kv-sub-value');
+    (v.hidden ? sub.querySelector('.kv-sub-switch') : v).focus();
+  }
+  // Scalars of a parsed value as sub-row data, or null when it is not a flat
+  // list (or map) of strings, numbers and booleans.
+  function scalarsOf(v, kind) {
+    var isArr = Array.isArray(v);
+    if (v === null || typeof v !== 'object' || isArr !== (kind === 'list')) return null;
+    var out = [];
+    var keys = Object.keys(v);
+    for (var i = 0; i < keys.length; i++) {
+      var x = v[keys[i]];
+      var ty = typeof x === 'string' ? 'string' : typeof x === 'number' ? 'number' : typeof x === 'boolean' ? 'boolean' : '';
+      if (!ty) return null;
+      out.push({ key: isArr ? '' : keys[i], ty: ty, value: String(x) });
+    }
+    return out;
+  }
+  // Change a row's type, carrying over what converts (text "true" turns the
+  // switch on, JSON becomes sub-rows); anything else starts empty. What a
+  // control held is kept while the row is open, so arrowing through the types
+  // and back loses nothing.
+  function kvSetType(row, ty) {
+    var group = row.querySelector('.kv-types');
+    var was = checkedType(group);
+    if (!ty || was === ty) return;
+    var typeInput = row.querySelector('input.kv-type-value');
+    var box = row.querySelector('.kv-subs');
+    if (!box) {
+      // A secret or environment-variable row: only the type changes; its
+      // value box (masked, or the placeholder) stays as it is.
+      pickRadio(group, ty);
+      typeInput.value = ty;
+      fire(typeInput, 'change');
+      return;
+    }
+    var from = row.getAttribute('data-shape');
+    var to = KV_SHAPE[ty];
+    // A deeper list or map stays in (or goes back to) its YAML box.
+    var hadYaml = from === 'yaml' || (row._kvStash && row._kvStash.yaml !== undefined);
+    if (hadYaml && (to === 'list' || to === 'map')) to = 'yaml';
+    var ta = kvValue(row);
+    var sw = row.querySelector('.kv-switch');
+    var rowsEl = box.querySelector('.kv-sub-rows');
+    var text = from === 'bool' ? (switchOn(sw) ? 'true' : 'false') : ta.value;
+    pickRadio(group, ty);
+    typeInput.value = ty;
+    if (to !== from) {
+      var stash = row._kvStash = row._kvStash || {};
+      stash[from] = from === 'list' || from === 'map'
+        ? Array.prototype.slice.call(rowsEl.children)
+        : from === 'bool' ? switchOn(sw) : ta.value;
+      Array.prototype.slice.call(rowsEl.children).forEach(function (s) { s.remove(); });
+      var kept = stash[to];
+      delete stash[to];
+      if (to === 'scalar' || to === 'yaml') {
+        ta.value = kept !== undefined ? kept : from === 'scalar' || from === 'bool' ? text : '';
+      } else if (to === 'bool') {
+        setSwitch(sw, kept !== undefined ? kept : text.trim() === 'true');
+      } else {
+        box.setAttribute('data-kind', to);
+        if (kept) {
+          kept.forEach(function (s) { rowsEl.appendChild(s); });
+        } else if (from === 'scalar' && text.trim()) {
+          var items = null;
+          try { items = scalarsOf(JSON.parse(text), to); } catch (x) { items = null; }
+          (items || []).forEach(function (it) { addSub(box, it); });
+        }
+      }
+      row.setAttribute('data-shape', to);
+      ta.hidden = to !== 'scalar' && to !== 'yaml';
+      var yaml = to === 'yaml';
+      if (yaml) ta.classList.add('code'); else ta.classList.remove('code');
+      if (yaml) ta.setAttribute('data-code', ''); else ta.removeAttribute('data-code');
+      ta.setAttribute('aria-label', yaml ? 'YAML' : 'Value');
+      var lbl = row.querySelector('.kv-code-label');
+      if (lbl) lbl.hidden = !yaml;
+      sw.hidden = to !== 'bool';
+      box.hidden = to !== 'list' && to !== 'map';
+    }
+    kvSync(row);
+    fire(typeInput, 'change');
+  }
+  function kvClick(t) {
+    var radio = t.closest('.kv-types [role=radio]');
+    if (radio) {
+      var sub = radio.closest('.kv-sub');
+      if (sub) {
+        setSubType(sub, radio.getAttribute('data-type'));
+        subsChanged(sub.closest('.kv-subs'));
+      } else {
+        kvSetType(radio.closest('.kv-row'), radio.getAttribute('data-type'));
+      }
+      return;
+    }
+    var sw = t.closest('.kv-switch, .kv-sub-switch');
+    if (sw) {
+      setSwitch(sw, !switchOn(sw));
+      var subBox = sw.closest('.kv-subs');
+      if (subBox) subsChanged(subBox); else kvSync(sw.closest('.kv-row'));
+      return;
+    }
+    var addBtn = t.closest('.kv-sub-add');
+    if (addBtn) {
+      var box = addBtn.closest('.kv-subs');
+      subFocus(box, addSub(box));
+      subsChanged(box);
+      return;
+    }
+    var delBtn = t.closest('.kv-sub-del');
+    if (delBtn) {
+      var s = delBtn.closest('.kv-sub');
+      var b = s.closest('.kv-subs');
+      var next = s.nextElementSibling || s.previousElementSibling;
+      s.remove();
+      if (next) subFocus(b, next); else b.querySelector('.kv-sub-add').focus();
+      subsChanged(b);
+    }
+  }
+  // Typing in a sub-row rewrites the posted value.
+  document.body.addEventListener('input', function (e) {
+    var t = e.target;
+    if (!t || !t.matches || !t.matches('.kv-sub-key, .kv-sub-value')) return;
+    var box = t.closest('.kv-subs');
+    if (box) subsChanged(box);
+  });
+  // Arrow keys move the choice within a type toggle (one Tab stop per group).
+  document.body.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var radio = t.closest('.kv-types [role=radio]');
+    if (!radio) return;
+    var dir = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    var all = Array.prototype.slice.call(radio.parentNode.querySelectorAll('[role=radio]'));
+    var i = all.indexOf(radio);
+    var j = dir ? (i + dir + all.length) % all.length : e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : -1;
+    if (j < 0) return;
+    e.preventDefault();
+    all[j].focus();
+    kvClick(all[j]);
+  });
+
+  // ---- list fields (_info_fields.html) -------------------------------------------
+  // A .list-field posts one hidden input.list-value holding a JSON array of
+  // its rows' texts. The server writes it; it is rewritten (and an input
+  // event fired, so the form is marked dirty) only when a row is edited,
+  // added or removed. Enter in a row adds one below; Backspace in an empty
+  // row removes it.
+  function listSync(field) {
+    var out = [];
+    Array.prototype.forEach.call(field.querySelectorAll('.list-rows .list-item'), function (i) { out.push(i.value); });
+    var hidden = field.querySelector('input.list-value');
+    hidden.value = JSON.stringify(out);
+    fire(hidden, 'input');
+  }
+  function listAdd(field, after) {
+    var frag = field.querySelector('template.list-template').content.cloneNode(true);
+    var row = frag.querySelector('.list-row');
+    var rowsEl = field.querySelector('.list-rows');
+    var next = after && after.nextElementSibling;
+    if (next) rowsEl.insertBefore(frag, next); else rowsEl.appendChild(frag);
+    row.querySelector('.list-item').focus();
+    listSync(field);
+  }
+  function listRemove(row) {
+    var field = row.closest('.list-field');
+    var other = row.previousElementSibling || row.nextElementSibling;
+    row.remove();
+    if (other) other.querySelector('.list-item').focus();
+    else field.querySelector('.list-add').focus();
+    listSync(field);
+  }
+  document.body.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var add = t.closest('.list-add');
+    if (add) { listAdd(add.closest('.list-field'), null); return; }
+    var del = t.closest('.list-del');
+    if (del) listRemove(del.closest('.list-row'));
+  });
+  document.body.addEventListener('input', function (e) {
+    var t = e.target;
+    if (!t || !t.matches || !t.matches('.list-item')) return;
+    listSync(t.closest('.list-field'));
+  });
+  document.body.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if (!t || !t.matches || !t.matches('.list-item')) return;
+    if (e.isComposing) return;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      listAdd(t.closest('.list-field'), t.closest('.list-row'));
+    } else if (e.key === 'Backspace' && t.value === '') {
+      e.preventDefault();
+      listRemove(t.closest('.list-row'));
+    }
   });
 
   // Same rules as src/web/icons.rs (Homepage's resolvedicon.jsx).
@@ -953,6 +1435,193 @@
     if (spy.jump(a)) e.preventDefault();
   });
   document.body.addEventListener('htmx:afterSwap', initSettingsIndex);
+
+  // ---- add widget picker ------------------------------------------------------------
+  // "Other type…" reveals the type box and its Add button. The box stays
+  // disabled until then, so it posts nothing next to a card's own `kind`.
+  function kindOther(show, b, box) {
+    b.setAttribute('aria-expanded', show ? 'true' : 'false');
+    box.hidden = !show;
+    box.disabled = !show;
+  }
+  document.body.addEventListener('click', function (e) {
+    var t = e.target;
+    var card = t && t.closest && t.closest('.kind-card[name=kind]');
+    if (card) {
+      // A card always adds its own kind: fold "Other type…" away first, so
+      // the type box posts nothing next to it (and `required` cannot block).
+      var ob = document.querySelector && document.querySelector('[data-kind-other]');
+      var obox = ob && document.getElementById(ob.getAttribute('aria-controls'));
+      if (obox) kindOther(false, ob, obox);
+      return;
+    }
+    var b = t && t.closest && t.closest('[data-kind-other]');
+    if (!b) return;
+    var box = document.getElementById(b.getAttribute('aria-controls'));
+    if (!box) return;
+    var show = b.getAttribute('aria-expanded') !== 'true';
+    kindOther(show, b, box);
+    var input = show && box.querySelector && box.querySelector('[role=combobox]');
+    if (input && input.focus) input.focus();
+  });
+
+  // Sent in HX-Trigger by a save that goes on to another panel (a new widget's
+  // form): load it into the drawer in place of the one that made the request.
+  // The old panel's unsaved state does not matter, it was just saved.
+  document.body.addEventListener('openPanel', function (e) {
+    var url = e.detail && (typeof e.detail === 'string' ? e.detail : e.detail.value);
+    if (!url || url.charAt(0) !== '/' || url.charAt(1) === '/' || url.charAt(1) === '\\') return;
+    setTimeout(function () { htmx.ajax('GET', url, { target: '#panel', swap: 'innerHTML' }); }, 0);
+  });
+
+  // ---- type picker (combobox) ------------------------------------------------------
+  // templates/_combo.html: a text box plus a listbox of suggestions. Any text
+  // may be typed; a pick only fills the box (and announces it with input and
+  // change events, so the form is marked edited). Escape with the list open
+  // closes just the list: the event is marked handled, which the drawer's own
+  // Escape handler respects.
+  var WIDGET_INDEX = 'https://gethomepage.dev/widgets/services/';
+  var comboActive = null;   // the input whose list is open
+
+  function isCombo(el) { return !!el && el.getAttribute && el.getAttribute('role') === 'combobox'; }
+  function comboOptions(box) { return Array.prototype.slice.call(box.querySelectorAll('[role=option]')); }
+  function comboList(input) {
+    var box = input.closest('.combo');
+    return box ? box.querySelector('[role=listbox]') : null;
+  }
+  function comboVisible(input) {
+    return comboOptions(input.closest('.combo')).filter(function (o) { return !o.hidden; });
+  }
+  function comboSetActive(input, li) {
+    var list = comboList(input);
+    comboOptions(input.closest('.combo')).forEach(function (o) { o.setAttribute('aria-selected', o === li ? 'true' : 'false'); });
+    if (li) {
+      input.setAttribute('aria-activedescendant', li.getAttribute('id'));
+      if (li.scrollIntoView) li.scrollIntoView({ block: 'nearest' });
+    } else {
+      input.removeAttribute('aria-activedescendant');
+    }
+    return list;
+  }
+  function comboClose(input) {
+    var list = comboList(input);
+    if (!list) return;
+    comboSetActive(input, null);
+    list.hidden = true;
+    input.setAttribute('aria-expanded', 'false');
+    if (comboActive === input) comboActive = null;
+  }
+  function comboIsOpen(input) { return input.getAttribute('aria-expanded') === 'true'; }
+  // Show the options matching `q` (all of them for ''), prefix matches first.
+  function comboFilter(input, q) {
+    var box = input.closest('.combo');
+    var list = comboList(input);
+    if (!box || !list) return;
+    q = q.trim().toLowerCase();
+    var all = comboOptions(box);
+    var ranked = [];
+    all.forEach(function (li, i) {
+      var v = (li.getAttribute('data-value') || '').toLowerCase();
+      var t = (li.getAttribute('data-title') || '').toLowerCase();
+      var rank = !q || v.indexOf(q) === 0 || t.indexOf(q) === 0 ? 0 : (v.indexOf(q) > -1 || t.indexOf(q) > -1 ? 1 : 2);
+      li.hidden = rank === 2;
+      if (rank < 2) ranked.push({ li: li, rank: rank, i: i });
+    });
+    ranked.sort(function (a, b) { return a.rank - b.rank || a.i - b.i; });
+    if (list.appendChild) ranked.forEach(function (r) { list.appendChild(r.li); });
+    comboSetActive(input, null);
+    var any = ranked.length > 0;
+    list.hidden = !any;
+    input.setAttribute('aria-expanded', any ? 'true' : 'false');
+    comboActive = any ? input : null;
+  }
+  function comboOpen(input, q) {
+    comboFilter(input, q);
+    // Start on the current value, when it is one of the options.
+    var cur = input.value;
+    var hit = comboVisible(input).filter(function (o) { return o.getAttribute('data-value') === cur; })[0];
+    if (hit) comboSetActive(input, hit);
+  }
+  // The widget docs link of the same form section follows the value.
+  function comboDocs(input) {
+    var sec = input.closest('.form-section');
+    var link = sec && sec.querySelector('[data-docs-widget]');
+    var box = input.closest('.combo');
+    if (!link || !box) return;
+    var v = input.value.trim();
+    var hit = comboOptions(box).filter(function (o) { return o.getAttribute('data-value') === v; })[0];
+    var topic = hit ? hit.getAttribute('data-title') : 'service widgets';
+    var label = 'Homepage docs: ' + topic + ' (opens in a new tab)';
+    link.setAttribute('href', hit ? hit.getAttribute('data-doc') : WIDGET_INDEX);
+    link.setAttribute('aria-label', label);
+    link.setAttribute('title', label);
+  }
+  function comboPick(input, li) {
+    input.value = li.getAttribute('data-value');
+    comboClose(input);
+    comboDocs(input);
+    // The pick's own input event bubbles to the filter below, which would
+    // reopen the list: it is announced, not filtered.
+    picking = true;
+    try { fire(input, 'input'); fire(input, 'change'); } finally { picking = false; }
+  }
+  var picking = false;
+  function comboMove(input, step) {
+    var vis = comboVisible(input);
+    if (!vis.length) return;
+    var at = -1;
+    vis.forEach(function (o, i) { if (o.getAttribute('id') === input.getAttribute('aria-activedescendant')) at = i; });
+    var next = at < 0 ? (step > 0 ? 0 : vis.length - 1) : (at + step + vis.length) % vis.length;
+    comboSetActive(input, vis[next]);
+  }
+
+  document.body.addEventListener('input', function (e) {
+    var t = e.target;
+    if (!isCombo(t) || picking) return;
+    comboFilter(t, t.value);
+    comboDocs(t);
+  });
+  document.body.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if (!isCombo(t) || e.isComposing) return;
+    var open = comboIsOpen(t);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!open) comboOpen(t, '');
+      else comboMove(t, e.key === 'ArrowDown' ? 1 : -1);
+      if (!open && e.key === 'ArrowDown' && !t.getAttribute('aria-activedescendant')) comboMove(t, 1);
+    } else if (e.key === 'Enter' && open) {
+      // Picks the highlighted option; never submits the form while the list is open.
+      e.preventDefault();
+      var id = t.getAttribute('aria-activedescendant');
+      var li = id && comboOptions(t.closest('.combo')).filter(function (o) { return o.getAttribute('id') === id; })[0];
+      if (li) comboPick(t, li); else comboClose(t);
+    } else if (e.key === 'Escape' && open) {
+      e.preventDefault();
+      if (e.stopPropagation) e.stopPropagation();
+      comboClose(t);
+    }
+  });
+  // Pressing an option must not move focus out of the box (that would close the list first).
+  document.body.addEventListener('mousedown', function (e) {
+    var t = e.target;
+    if (t && t.closest && t.closest('.combo-list')) e.preventDefault();
+  });
+  document.body.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var li = t.closest('[role=option]');
+    var box = li && li.closest('.combo');
+    if (box) {
+      var input = box.querySelector('[role=combobox]');
+      if (input) { comboPick(input, li); if (input.focus) input.focus(); }
+    } else if (isCombo(t)) {
+      if (!comboIsOpen(t)) comboOpen(t, '');
+    }
+  });
+  document.body.addEventListener('focusout', function (e) {
+    if (isCombo(e.target)) comboClose(e.target);
+  });
 
   document.addEventListener('DOMContentLoaded', function () {
     initTheme(); applyTab(); initBoard(); localTimes(document); markScrolled(); markIcons(); initSettingsIndex();

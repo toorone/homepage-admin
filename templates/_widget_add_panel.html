@@ -1,15 +1,25 @@
-{% import "_icons.html" as ic %}<form class="edit-form" hx-post="/widgets/new" hx-target="#board" hx-swap="outerHTML">
+{% import "_icons.html" as ic %}{% import "_docs.html" as docs %}{% import "_combo.html" as cb %}<form class="edit-form" hx-post="/widgets/new" hx-target="#board" hx-swap="outerHTML">
+  <button type="submit" class="kind-default" tabindex="-1" aria-hidden="true" hidden></button>
   <header class="drawer-head">
     <h3>Add widget</h3>
+    {% call docs::link(crate::web::docs::url("/configs/info-widgets/"), "info widgets") %}{% endcall %}
     <button type="button" class="icon-btn close-panel" title="Close" aria-label="Close editor">{% call ic::close() %}{% endcall %}</button>
   </header>
   <div class="drawer-body">
   <input type="hidden" name="hash_widgets" value="{{ hash_widgets }}">
   <section class="form-section">
-    <label class="field">Widget type <input type="text" name="kind" list="widget-kinds" required autocomplete="off" placeholder="Pick or type a widget type"></label>
-    <datalist id="widget-kinds">{% for k in kinds %}<option value="{{ k }}">{% endfor %}</datalist>
-    <p class="hint">Pick a type from the list, or type any other type your Homepage version supports. You can fill in its options after adding it.</p>
+    <p class="hint">Pick a widget to add it, then fill in its options.</p>
+    <div class="kind-grid">
+    {%- for c in cards %}
+      <button type="submit" name="kind" value="{{ c.kind }}" class="kind-card" formnovalidate><span class="kind-ico" aria-hidden="true">{% call ic::kind_icon(c.kind) %}{% endcall %}</span><span class="kind-text"><strong>{{ c.name }}</strong><span>{{ c.description }}</span></span></button>
+    {%- endfor %}
+      <button type="button" class="kind-card kind-card-other" data-kind-other aria-expanded="false" aria-controls="kind-other-box"><span class="kind-ico" aria-hidden="true">{% call ic::kind_other() %}{% endcall %}</span><span class="kind-text"><strong>Other type…</strong><span>Type any widget type your Homepage supports</span></span></button>
+    </div>
+    <fieldset class="kind-other-box" id="kind-other-box" hidden disabled>
+      {% call cb::combo("kind", "", "Widget type", kinds, "Pick or type a widget type", true) %}{% endcall %}
+      <button type="submit" class="btn btn-primary">Add widget</button>
+    </fieldset>
   </section>
   </div>
-  <footer class="form-actions"><button type="submit" class="btn btn-primary">Add widget</button> <button type="button" class="btn btn-quiet close-panel">Cancel</button></footer>
+  <footer class="form-actions"><button type="button" class="btn btn-quiet close-panel">Cancel</button></footer>
 </form>

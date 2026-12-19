@@ -257,8 +257,7 @@ struct ConnPanel {
     host: TextField,
     port: String,
     protocol: String,
-    protocol_extra: String,
-    protocols: [&'static str; 2],
+    protocol_opts: [(&'static str, &'static str); 2],
     swarm: String,
     extras: String,
 }
@@ -272,11 +271,6 @@ pub async fn edit_panel(
     let editable = v.is_null() || v.as_mapping().is_some();
     let m = v.as_mapping().cloned().unwrap_or_default();
     let protocol = text(&m, "protocol");
-    let protocol_extra = if !protocol.is_empty() && !PROTOCOLS.contains(&protocol.as_str()) {
-        protocol.clone()
-    } else {
-        String::new()
-    };
     Ok(Html(render(&ConnPanel {
         hash_docker: l.hash_docker.to_string(),
         orig: q.name.clone(),
@@ -288,8 +282,7 @@ pub async fn edit_panel(
         host: text_field(&m, "host", "host", "Host", ""),
         port: text(&m, "port"),
         protocol,
-        protocol_extra,
-        protocols: PROTOCOLS,
+        protocol_opts: [(PROTOCOLS[0], PROTOCOLS[0]), (PROTOCOLS[1], PROTOCOLS[1])],
         swarm: tri(&m, "swarm"),
         extras: if editable {
             render_kv("extra", kv_rows_of(&m, &KNOWN))?

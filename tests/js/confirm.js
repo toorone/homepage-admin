@@ -330,16 +330,12 @@ fireBody('closePanel', {});
 flush();
 assert.ok(!drawerOpen() && !isOpen(), 'save closes without asking');
 
-// Escape inside a select or a datalist input is left to the control.
+// Escape inside a select is left to the control. (A type picker's list marks its own Escape handled: tests/js/combobox.js.)
 openPanel();
 const sel = mk('select');
 sel.matches = (s) => s.split(',').map((x) => x.trim()).includes('select');
 key('Escape', sel);
 assert.ok(drawerOpen() && !isOpen(), 'Escape in a select does not close');
-const listInput = mk('input');
-listInput.matches = (s) => s.split(',').map((x) => x.trim()).includes('input[list]');
-key('Escape', listInput);
-assert.ok(drawerOpen() && !isOpen(), 'Escape in a datalist input does not close');
 key('Escape', body);
 assert.ok(!drawerOpen(), 'Escape elsewhere closes');
 

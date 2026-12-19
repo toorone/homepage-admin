@@ -621,7 +621,32 @@ div.field > label { display: grid; gap: 6px; }
 .edit-form label.inline { display: inline-flex; align-items: center; gap: 8px; margin: 8px 0 0; font-weight: 500; color: var(--muted); font-size: 13.5px; }
 .badge { justify-self: start; display: inline-block; padding: 2px 8px; font-size: 12px; font-weight: 550; color: var(--muted); background: var(--raised); border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); }
 .hint { margin: -6px 0 14px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+/* Docs links: a quiet pill that opens Homepage's docs in a new tab. */
+.docs-link { display: inline-flex; align-items: center; gap: 5px; flex: none; height: 24px; padding: 0 9px 0 7px; font-size: 12.5px; font-weight: 550; line-height: 1; color: var(--muted); text-decoration: none; background: transparent; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line); transition: color .15s, background-color .15s, box-shadow .15s; }
+.docs-link .i { width: 14px; height: 14px; }
+.docs-link:hover { color: var(--text); background: color-mix(in srgb, var(--text) 6%, transparent); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.page-docs { margin: 10px 0 0; }
+.section-docs { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 12px; }
+.drawer-head .docs-link { margin-right: 4px; }
+.settings-section > h2 + .docs-link { margin: 0 0 12px; }
+.tab-picker legend .docs-link { margin-left: 8px; vertical-align: middle; }
+.env-hint { margin: 6px 0 0; }
+.kv-row .env-hint { margin: 0; }
+.env-hint .docs-link { margin-left: 4px; vertical-align: middle; }
+@media (prefers-reduced-motion: reduce) { .docs-link { transition: none; } }
 .form-section > .hint:not(:first-child) { margin-top: 4px; }
+
+/* Type picker: a text box with a floating list of suggestions (assets/app.js). */
+.combo-field > label { margin-bottom: 6px; }
+.combo { position: relative; }
+.edit-form .combo input[type=text] { padding-right: 34px; }
+.combo::after { content: ""; position: absolute; right: 15px; top: 15px; width: 6px; height: 6px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(45deg); pointer-events: none; }
+.combo-list { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 6px); max-height: 252px; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 4px; list-style: none; background: var(--surface); border-radius: var(--r-sm); box-shadow: var(--e3), var(--highlight); }
+.combo-list[hidden], .combo-list li[hidden] { display: none; }
+.combo-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 7px 10px; border-radius: calc(var(--r-sm) - 2px); cursor: pointer; font-size: 14px; font-weight: 450; color: var(--text); }
+.combo-list li:hover { background: var(--raised); }
+.combo-list li[aria-selected="true"] { background: color-mix(in srgb, var(--primary) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 35%, transparent); }
+.combo-value { flex: none; font-size: 12.5px; font-weight: 400; color: var(--muted); }
 
 /* A list of choices with a checkbox each (new tab: which groups). */
 .check-list { list-style: none; margin: 0; padding: 0; border-radius: var(--r-sm); overflow: hidden; background: var(--field); box-shadow: var(--recess); }
@@ -642,11 +667,48 @@ div.field > label { display: grid; gap: 6px; }
 .tab-picker-new input[type=text] { flex: 1; min-width: 0; height: 34px; }
 .tab-picker-new:has(input[type=radio]:checked) { background: color-mix(in srgb, var(--primary) 9%, transparent); }
 
-.kv-row { display: grid; grid-template-columns: 1fr 7rem 36px; gap: 6px; align-items: start; margin-bottom: 10px; }
-.kv-row .kv-value { grid-column: 1 / 3; }
-.kv-row .badge { grid-column: 1 / 3; }
+/* A field: a small card. Line 1 name, type toggle, remove; line 2 the value. */
+.kv-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 36px; gap: 8px; align-items: start; margin-bottom: 10px; padding: 10px; background: var(--surface); border-radius: var(--r-sm); box-shadow: var(--e1), var(--highlight); }
 .kv-row .kv-del { grid-column: 3; grid-row: 1; width: 36px; height: 38px; }
 .kv-add { margin-top: 2px; }
+.kv-card .kv-key { grid-column: 1 / 3; grid-row: 1; }
+.kv-card:has(> .kv-types) .kv-key { grid-column: 1; }
+.kv-card > .kv-types { grid-column: 2; grid-row: 1; }
+.kv-card .kv-val { grid-column: 1 / -1; grid-row: 2; display: grid; gap: 6px; min-width: 0; }
+.kv-card .kv-value.code { font: 13px/1.55 var(--mono); tab-size: 2; white-space: pre; overflow: auto; }
+.kv-code-label { font-size: 11.5px; font-weight: 650; letter-spacing: .06em; color: var(--muted); }
+/* The type toggle: icon buttons in a recessed track, like .seg. */
+.kv-types { display: inline-flex; gap: 2px; padding: 3px; background: var(--canvas); border-radius: 9px; box-shadow: var(--recess); }
+.kv-types [role=radio] { display: grid; place-items: center; width: 30px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; transition: background-color .15s var(--ease), color .15s var(--ease); }
+.kv-types [role=radio] .i { width: 16px; height: 16px; }
+.kv-types [role=radio]:hover { color: var(--text); }
+.kv-types [role=radio][aria-checked="true"] { background: var(--surface); color: var(--primary); box-shadow: var(--e1), var(--highlight); }
+.kv-types [role=radio]:focus-visible { outline: none; box-shadow: var(--ring); }
+/* A switch: on = yes/true. */
+.switch { display: inline-flex; align-items: center; gap: 10px; justify-self: start; min-height: 38px; padding: 0 4px 0 0; border: 0; background: transparent; color: var(--text); font: 550 13.5px/1 var(--font); cursor: pointer; border-radius: 999px; }
+.switch-track { position: relative; width: 40px; height: 22px; flex: none; border-radius: 999px; background: color-mix(in srgb, var(--muted) 60%, transparent); box-shadow: var(--recess); transition: background-color .15s var(--ease); }
+.switch-track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface); box-shadow: var(--e1); transition: transform .15s var(--ease); }
+.switch[aria-checked="true"] .switch-track { background: var(--primary); }
+.switch[aria-checked="true"] .switch-track::after { transform: translateX(18px); }
+.switch-text::before { content: "No"; color: var(--muted); }
+.switch[aria-checked="true"] .switch-text::before { content: "Yes"; color: var(--text); }
+.switch:focus-visible { outline: none; }
+.switch:focus-visible .switch-track { box-shadow: var(--recess), var(--ring); }
+/* Sub-rows: one per item of a flat list or group. */
+.kv-subs { display: grid; gap: 6px; }
+.kv-sub-rows { display: grid; gap: 6px; }
+.kv-sub-rows:empty { display: none; }
+.kv-sub { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.3fr) 32px; gap: 6px; align-items: center; }
+.kv-subs[data-kind="list"] .kv-sub { grid-template-columns: auto minmax(0, 1fr) 32px; }
+.kv-subs[data-kind="list"] .kv-sub-key { display: none; }
+.kv-sub .kv-types [role=radio] { width: 26px; height: 28px; }
+.kv-sub .kv-types [role=radio] .i { width: 14px; height: 14px; }
+.edit-form .kv-sub input[type=text] { min-height: 34px; padding: 6px 10px; font-size: 14px; }
+.kv-sub .switch { min-height: 34px; }
+.kv-sub .kv-sub-del { width: 32px; height: 32px; min-width: 32px; }
+.kv-sub-add { justify-self: start; }
+.kv-card [hidden], .kv-card .kv-sub [hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .kv-types [role=radio], .switch-track, .switch-track::after { transition: none; } }
 
 .form-actions {
   display: flex; flex: none; flex-wrap: wrap; gap: 8px;
@@ -795,7 +857,6 @@ kbd {
   .fields-2 { grid-template-columns: 1fr 1fr; }
   .fields-2 .field.wide { grid-column: 1 / -1; }
 }
-.settings-form .kv-row { grid-template-columns: 1fr 8rem 36px; }
 /* The save bar: a floating card at the bottom of the form column, there only
    while something is unsaved. */
 .save-card {
@@ -817,10 +878,12 @@ kbd {
 
 /* ---- Docker connections ------------------------------------------------------------------------- */
 .conn-list { list-style: none; margin: 0; padding: 0; }
-.seg { display: inline-flex; gap: 2px; padding: 3px; margin-bottom: 1rem; background: var(--canvas); border-radius: 10px; box-shadow: var(--recess); }
+.seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; gap: 2px; padding: 3px; background: var(--canvas); border-radius: 10px; box-shadow: var(--recess); }
+.conn-mode > .seg { margin-bottom: 1rem; }
 .seg label { position: relative; cursor: pointer; }
 .seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-.seg span { display: block; padding: .5rem .9rem; border-radius: var(--r-sm); font: 550 13.5px/1.2 var(--font); color: var(--muted); }
+.seg span { display: block; padding: .5rem .9rem; white-space: nowrap; transition: background .15s var(--ease), color .15s var(--ease); border-radius: var(--r-sm); font: 550 13.5px/1.2 var(--font); color: var(--muted); }
+.seg label:hover input:not(:checked) + span { color: var(--text); }
 .seg input:checked + span { background: var(--surface); color: var(--text); box-shadow: var(--e1), var(--highlight); }
 .seg input:focus-visible + span { box-shadow: var(--ring); }
 .conn-mode:has(input[value=socket]:checked) .when-host,
@@ -913,3 +976,83 @@ kbd {
   .btn:hover, .btn-primary:hover, .btn-secondary:hover, .btn-danger:hover,
   .group:hover, li.item.service:hover, .tab-acts .btn:hover, li.item.sortable-chosen, .group.sortable-chosen { transform: none; }
 }
+
+/* A segmented choice sits in a fieldset; its legend is the field label. */
+.seg-field { min-width: 0; margin: 0 0 14px; padding: 0; border: 0; justify-items: start; }
+.seg-field legend { padding: 0; margin-bottom: 6px; font-size: 13.5px; font-weight: 550; color: var(--muted); }
+.seg-field.field { display: block; }
+
+/* Selects that stay selects: the input surface, our own chevron, the focus ring. */
+.edit-form select {
+  appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 34px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+  background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
+}
+.edit-form select option { color: var(--text); background: var(--surface); }
+
+/* ---- Name dialog ---------------------------------------------------------------------------------- */
+.dialog-name { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.name-field { display: grid; gap: 6px; margin-top: 14px; }
+.name-field label { font-size: 13.5px; font-weight: 550; color: var(--muted); }
+.name-field input {
+  width: 100%; min-height: 40px; padding: 8px 11px;
+  font: 400 15px/1.35 var(--font); color: var(--text);
+  background: var(--field); border: 0; border-radius: var(--r-sm); box-shadow: var(--recess);
+  transition: box-shadow .15s var(--ease);
+}
+.name-field input:hover { box-shadow: var(--recess), inset 0 0 0 1px var(--line-strong); }
+.name-field input:focus { outline: none; box-shadow: var(--recess), inset 0 0 0 1px var(--focus), var(--ring); }
+.name-field input[aria-invalid="true"] { box-shadow: var(--recess), inset 0 0 0 1px var(--danger); }
+.name-error { margin: 0; font-size: 13.5px; line-height: 1.4; color: var(--danger); overflow-wrap: anywhere; }
+.name-error[hidden] { display: none; }
+.btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+/* ---- Info widget forms (_info_fields.html) ---------------------------------------------------- */
+.kind-tile .i { width: 24px; height: 24px; color: color-mix(in srgb, var(--primary) 80%, var(--text)); }
+.field-label { font-size: 13.5px; font-weight: 550; color: var(--muted); }
+/* A number with its unit or hint inside the socket, on the right. */
+.with-suffix { position: relative; display: flex; align-items: center; min-width: 0; border-radius: var(--r-sm); background: var(--field); box-shadow: var(--recess); transition: box-shadow .15s var(--ease); }
+.edit-form .with-suffix input[type=text] { flex: 1 1 8ch; min-width: 8ch; background: transparent; box-shadow: none; }
+.with-suffix:hover { box-shadow: var(--recess), inset 0 0 0 1px var(--line-strong); }
+.with-suffix:focus-within { box-shadow: var(--recess), inset 0 0 0 1px var(--focus), var(--ring); }
+.edit-form .with-suffix input[type=text]:hover, .edit-form .with-suffix input[type=text]:focus { box-shadow: none; }
+.suffix { flex: 0 1 auto; min-width: 0; padding: 0 12px 0 4px; font-size: 13px; font-weight: 450; color: var(--muted); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* An icon name with its preview beside it. */
+.with-preview { display: flex; align-items: center; gap: 10px; }
+.with-preview .tile { width: 38px; height: 38px; flex: none; }
+/* A list of texts: one row per item. */
+.list-field { display: grid; gap: 6px; }
+.list-rows { display: grid; gap: 6px; }
+.list-rows:empty { display: none; }
+.list-row { display: grid; grid-template-columns: minmax(0, 1fr) 32px; gap: 6px; align-items: center; }
+.edit-form .list-row input[type=text] { min-height: 34px; padding: 6px 10px; font-size: 14px; }
+.list-row .list-del { width: 32px; height: 32px; min-width: 32px; }
+.list-add { justify-self: start; }
+/* A value the form can't show (a list or map where one value goes). */
+.locked-field { display: grid; gap: 6px; }
+.locked-note { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 9px 11px; font-size: 13.5px; font-weight: 450; line-height: 1.45; color: var(--muted); background: var(--raised); border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px var(--line); }
+.locked-note .i { width: 16px; height: 16px; margin-top: 1px; }
+.locked-note a { color: var(--text); font-weight: 550; }
+.form-section.info-fields > .hint:not(:first-child) { margin-top: -8px; }
+/* Five short options fit one line in the drawer. */
+.info-fields .seg span { padding: .5rem .65rem; }
+
+/* ---- Add widget picker (_widget_add_panel.html) ----------------------------------------------- */
+.kind-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 4px; }
+.kind-card { display: flex; align-items: flex-start; gap: 10px; min-width: 0; padding: 12px 10px; text-align: left; font: inherit; color: var(--text); background: var(--surface); border: 0; border-radius: var(--r-sm); box-shadow: var(--e1), var(--highlight); cursor: pointer; transition: transform .15s var(--ease), box-shadow .15s var(--ease); }
+.kind-card:hover { transform: translateY(-1px); box-shadow: var(--e2), var(--highlight), inset 0 0 0 1px color-mix(in srgb, var(--primary) 40%, transparent); }
+.kind-card:active { transform: none; box-shadow: var(--e1), var(--highlight); }
+.kind-card:focus-visible { box-shadow: var(--e1), var(--highlight), inset 0 0 0 1.5px var(--focus), var(--ring); }
+.kind-card[aria-expanded="true"] { box-shadow: var(--e1), var(--highlight), inset 0 0 0 1.5px var(--primary); }
+.kind-ico { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--canvas); box-shadow: var(--recess); }
+.kind-ico .i { width: 22px; height: 22px; color: color-mix(in srgb, var(--primary) 80%, var(--text)); }
+.kind-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.kind-text strong { font-size: 13.5px; font-weight: 600; overflow-wrap: break-word; hyphens: auto; }
+.kind-text span { font-size: 12.5px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
+.kind-other-box { margin: 14px 0 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.kind-other-box[hidden] { display: none; }
+.kind-other-box .combo-field { align-self: stretch; margin-bottom: 0; }
+@media (max-width: 520px) { .kind-grid { grid-template-columns: 1fr; } }

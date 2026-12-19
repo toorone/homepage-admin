@@ -6,12 +6,13 @@
 use super::board::{self, Loaded};
 use super::form::{
     apply_rows, key, kv_rows_of, render, render_kv, rows, secret_field, set_secret, set_text,
-    set_tri, text, text_field, tri, SecretField, TextField,
+    set_tri, text, text_field, tri, ComboOpt, SecretField, TextField,
 };
 use super::mutations::{check, path, respond_close, save_both, save_layout, save_services, Hashes};
 use super::{icons, q, tabs, AppError, AppState};
 use crate::kv;
 use crate::model::ops;
+use crate::model::service_widgets::SERVICE_WIDGETS;
 use crate::model::services::{Item, ItemPath};
 use crate::yaml::{Mapping, Value};
 use askama::Template;
@@ -60,12 +61,16 @@ struct ServicePanel {
     target: TextField,
     show_stats: String,
     widget_type: TextField,
+    /// The service widget types offered by the type picker.
+    widget_types: Vec<ComboOpt>,
     widget_url: TextField,
     widget_username: TextField,
     widget_key: SecretField,
     widget_password: SecretField,
     extras: String,
     wextras: String,
+    /// The docs page of the stored widget type (the link follows the field live).
+    widget_doc: String,
 }
 
 #[derive(Deserialize)]
@@ -120,12 +125,21 @@ pub async fn service_panel(
         ),
         show_stats: tri(f, "showStats"),
         widget_type: text_field(w, "type", "widget_type", "Type", ""),
+        widget_types: SERVICE_WIDGETS
+            .iter()
+            .map(|w| ComboOpt {
+                value: w.ty,
+                title: w.title,
+                doc: super::docs::service_widget(w.ty),
+            })
+            .collect(),
         widget_url: text_field(w, "url", "widget_url", "URL", ""),
         widget_username: text_field(w, "username", "widget_username", "Username", ""),
         widget_key: secret_field(widget, "key", "widget_key", "API key"),
         widget_password: secret_field(widget, "password", "widget_password", "Password"),
         extras: render_kv("extra", kv_rows_of(f, &SERVICE_KNOWN))?,
         wextras: render_kv("wextra", kv_rows_of(w, &WIDGET_KNOWN))?,
+        widget_doc: super::docs::service_widget(&text_field(w, "type", "", "", "").value),
     };
     Ok(Html(render(&panel)?))
 }
@@ -138,9 +152,6 @@ struct GroupPanel {
     path: String,
     name: String,
     style: String,
-    /// A stored string style other than row/column, offered as its own
-    /// (selected) option so an unedited save keeps it.
-    style_extra: String,
     columns: String,
     header: String,
     initially_collapsed: String,
@@ -187,10 +198,6 @@ pub async fn group_panel(
         hash_settings: l.hash_settings.to_string(),
         path: p.to_string(),
         style: text(&e, "style"),
-        style_extra: match e.get("style").and_then(Value::as_str) {
-            Some(s) if s != "row" && s != "column" => s.to_string(),
-            _ => String::new(),
-        },
         columns: text(&e, "columns"),
         header: tri(&e, "header"),
         initially_collapsed: tri(&e, "initiallyCollapsed"),

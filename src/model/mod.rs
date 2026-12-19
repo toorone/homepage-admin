@@ -1,8 +1,10 @@
 //! Pure data models for `services.yaml` and the `layout` section of `settings.yaml`.
 
 pub mod bookmarks;
+pub mod info_schema;
 pub mod layout;
 pub mod ops;
+pub mod service_widgets;
 pub mod services;
 pub mod widgets;
 

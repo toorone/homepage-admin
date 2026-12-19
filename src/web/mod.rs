@@ -5,6 +5,7 @@ pub mod board;
 pub mod bookmarks;
 pub mod discovered;
 pub mod docker;
+pub mod docs;
 pub mod error;
 pub mod escape;
 pub mod files;

@@ -1,8 +1,9 @@
-{% import "_icons.html" as ic %}{% import "_form_macros.html" as fm %}
+{% import "_icons.html" as ic %}{% import "_docs.html" as docs %}{% import "_form_macros.html" as fm %}
 <form class="edit-form" hx-post="/bookmarks/edit" hx-target="#board" hx-swap="outerHTML">
   <header class="drawer-head">
     <span class="tile tile-lg" aria-hidden="true"><img alt="" data-icon-preview{% if !icon_preview.is_empty() %} src="{{ icon_preview }}"{% endif %} onerror="this.removeAttribute('src')"></span>
     <h3>{{ name }}</h3>
+    {% call docs::link(crate::web::docs::url("/configs/bookmarks/"), "bookmarks") %}{% endcall %}
     <button type="button" class="icon-btn close-panel" title="Close" aria-label="Close editor">{% call ic::close() %}{% endcall %}</button>
   </header>
   <div class="drawer-body">

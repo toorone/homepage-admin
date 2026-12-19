@@ -1,7 +1,8 @@
-{% import "_icons.html" as ic %}{% import "_form_macros.html" as fm %}{% if editable %}<form class="edit-form" hx-post="/docker/edit" hx-target="#board" hx-swap="outerHTML">{% else %}<div class="edit-form">{% endif %}
+{% import "_icons.html" as ic %}{% import "_docs.html" as docs %}{% import "_seg.html" as sg %}{% import "_form_macros.html" as fm %}{% if editable %}<form class="edit-form" hx-post="/docker/edit" hx-target="#board" hx-swap="outerHTML">{% else %}<div class="edit-form">{% endif %}
   <header class="drawer-head">
     <span class="tile tile-lg" aria-hidden="true"><span class="initial">{{ initial }}</span></span>
     <h3>{{ name }}</h3>
+    {% call docs::link(crate::web::docs::url("/configs/docker/"), "Docker") %}{% endcall %}
     <button type="button" class="icon-btn close-panel" title="Close" aria-label="Close editor">{% call ic::close() %}{% endcall %}</button>
   </header>
   <div class="drawer-body">
@@ -23,29 +24,19 @@
     </div>
     <div class="when-host">
       {% call fm::textf(host) %}{% endcall %}
-      <div class="row-2">
-        <label class="field">Port <input type="text" name="port" value="{{ port }}" inputmode="numeric" placeholder="2375"></label>
-        <label class="field">Protocol
-          <select name="protocol">
-            <option value=""{% if protocol.is_empty() %} selected{% endif %}>Dashboard default</option>
-{% for p in protocols %}            <option value="{{ p }}"{% if protocol == *p %} selected{% endif %}>{{ p }}</option>
-{% endfor %}
-{% if !protocol_extra.is_empty() %}            <option value="{{ protocol_extra }}" selected>{{ protocol_extra }}</option>
-{% endif %}
-          </select>
-        </label>
-      </div>
+      <label class="field">Port <input type="text" name="port" value="{{ port }}" inputmode="numeric" placeholder="2375"></label>
+      <fieldset class="field seg-field">
+        <legend>Protocol</legend>
+        {% call sg::seg("protocol", protocol, protocol_opts, "Homepage default") %}{% endcall %}
+      </fieldset>
     </div>
   </section>
   <section class="form-section">
     <h4>Options</h4>
-    <label class="field">Docker swarm
-      <select name="swarm">
-        <option value=""{% if swarm.is_empty() %} selected{% endif %}>Dashboard default</option>
-        <option value="true"{% if swarm == "true" %} selected{% endif %}>Yes</option>
-        <option value="false"{% if swarm == "false" %} selected{% endif %}>No</option>
-      </select>
-    </label>
+    <fieldset class="field seg-field">
+      <legend>Docker swarm</legend>
+      {% call sg::seg("swarm", swarm, [("true", "Yes"), ("false", "No")], "Homepage default") %}{% endcall %}
+    </fieldset>
   </section>
   <section class="form-section">
     <h4>Other fields</h4>

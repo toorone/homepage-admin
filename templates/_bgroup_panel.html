@@ -1,7 +1,8 @@
-{% import "_icons.html" as ic %}<form class="edit-form" hx-post="/bookmarks/groups/edit" hx-target="#board" hx-swap="outerHTML">
+{% import "_icons.html" as ic %}{% import "_docs.html" as docs %}<form class="edit-form" hx-post="/bookmarks/groups/edit" hx-target="#board" hx-swap="outerHTML">
   <header class="drawer-head">
     <span class="tile tile-lg" aria-hidden="true"><span class="initial">{{ initial }}</span></span>
     <h3>{{ name }}</h3>
+    {% call docs::link(crate::web::docs::url("/configs/bookmarks/"), "bookmarks") %}{% endcall %}
     <button type="button" class="icon-btn close-panel" title="Close" aria-label="Close editor">{% call ic::close() %}{% endcall %}</button>
   </header>
   <div class="drawer-body">

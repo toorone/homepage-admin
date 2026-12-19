@@ -1,20 +1,31 @@
-{% import "_icons.html" as ic %}<form class="edit-form" hx-post="/widgets/edit" hx-target="#board" hx-swap="outerHTML">
+{% import "_icons.html" as ic %}{% import "_docs.html" as docs %}{% import "_combo.html" as cb %}{% import "_seg.html" as sg %}{% import "_form_macros.html" as fm %}<form class="edit-form" hx-post="/widgets/edit" hx-target="#board" hx-swap="outerHTML">
   <header class="drawer-head">
-    <span class="tile tile-lg" aria-hidden="true"><span class="initial">{{ initial }}</span></span>
-    <h3>{{ kind }}</h3>
+    <span class="tile tile-lg{% if known %} kind-tile{% endif %}" aria-hidden="true">{% if known %}{% call ic::kind_icon(kind) %}{% endcall %}{% else %}<span class="initial">{{ initial }}</span>{% endif %}</span>
+    <h3>{{ title }}</h3>
+    {% call docs::link(docs_url.as_str(), "this widget") %}{% endcall %}
     <button type="button" class="icon-btn close-panel" title="Close" aria-label="Close editor">{% call ic::close() %}{% endcall %}</button>
   </header>
   <div class="drawer-body">
   <input type="hidden" name="index" value="{{ index }}">
   <input type="hidden" name="hash_widgets" value="{{ hash_widgets }}">
+  <input type="hidden" name="rendered_kind" value="{{ kind }}">
   <section class="form-section">
-    <label class="field">Widget type <input type="text" name="kind" value="{{ kind }}" list="widget-kinds" required autocomplete="off"></label>
-    <datalist id="widget-kinds">{% for k in kinds %}<option value="{{ k }}">{% endfor %}</datalist>
+    {% call cb::combo("kind", kind, "Widget type", kinds, "", true) %}{% endcall %}
+    {% if known %}<p class="hint">Changing the type keeps every option; the form for the new type shows the next time you open it.</p>{% endif %}
   </section>
+{% if known %}
+{% include "_info_fields.html" %}
+  <section class="form-section">
+    <h4>More fields</h4>
+    <p class="hint">Options this form has no box for.{% if !parent.is_empty() %} A name that starts with <code>{{ parent }}.</code> goes inside <code>{{ parent }}</code>.{% endif %}</p>
+    {{ extras|safe }}
+  </section>
+{% else %}
   <section class="form-section">
     <h4>Options</h4>
     {{ extras|safe }}
   </section>
+{% endif %}
   </div>
   <footer class="form-actions"><button type="submit" class="btn btn-primary">Save changes</button> <button type="button" class="btn btn-quiet close-panel">Cancel</button></footer>
 </form>

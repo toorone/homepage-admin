@@ -1,4 +1,4 @@
-{#- The page header every page and board fragment uses.
+{% import "_docs.html" as dl %}{#- The page header every page and board fragment uses.
 
   {% call(part) page::header("Files") %}
     {% if part == "desc" %}<p class="sub">One sentence.</p>
@@ -9,15 +9,18 @@
 
   `crumbs = true` renders the breadcrumb line (sub-pages only); `actions =
   false` leaves out the actions slot; an empty title asks the caller for
-  part "title" (for titles that need template logic). -#}
-{%- macro header(title, crumbs = false, actions = true) -%}
+  part "title" (for titles that need template logic). `docs_path` (a path on
+  gethomepage.dev) and `docs_topic` add the quiet Docs link under the
+  description. -#}
+{%- macro header(title, crumbs = false, actions = true, docs_path = "", docs_topic = "") -%}
 <header class="page-head">
 {% if crumbs %}  <nav class="crumbs" aria-label="Breadcrumb">{{ caller("crumbs") }}</nav>
 {% endif %}  <div class="page-head-row">
     <div class="page-head-text">
       <h1>{% if title.is_empty() %}{{ caller("title") }}{% else %}{{ title }}{% endif %}</h1>
       {{ caller("desc") }}
-    </div>
+{% if !docs_path.is_empty() %}      <p class="page-docs">{% call dl::link(crate::web::docs::url(docs_path), docs_topic) %}{% endcall %}</p>
+{% endif %}    </div>
 {% if actions %}    <div class="page-actions">{{ caller("actions") }}</div>
 {% endif %}  </div>
 </header>

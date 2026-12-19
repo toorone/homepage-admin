@@ -1,0 +1,78 @@
+{#- The form of a known info widget: one section per schema section, one
+  control per field (see widgets::InfoField). Every control posts its field
+  as `f_<path>`; a list posts one hidden input holding a JSON array, which
+  app.js rewrites from the rows; a locked field posts nothing. -#}
+{%- macro hint(f) %}{% if !f.hint.is_empty() %}<p class="hint" id="hint-{{ f.name }}">{{ f.hint }}</p>{% endif %}{% endmacro -%}
+{%- macro described(f) %}{% if !f.hint.is_empty() %} aria-describedby="hint-{{ f.name }}"{% endif %}{% endmacro -%}
+{%- macro list_row(label, value) -%}
+<div class="list-row">
+  <input type="text" class="list-item" value="{{ value }}" placeholder="Item" autocomplete="off" spellcheck="false" aria-label="Item of {{ label }}">
+  <button type="button" class="icon-btn list-del" title="Remove this item" aria-label="Remove this item from {{ label }}">{% call ic::close() %}{% endcall %}</button>
+</div>
+{%- endmacro -%}
+{% for sec in sections %}
+  <section class="form-section info-fields">
+    {% if !sec.title.is_empty() %}<h4>{{ sec.title }}</h4>{% endif %}
+    {% for f in sec.fields %}
+    {% if f.ctl == "seg" %}
+    <fieldset class="field seg-field"{% call described(f) %}{% endcall %}>
+      <legend>{{ f.label }}</legend>
+      {% call sg::seg(f.name, f.value, f.options.as_slice(), "Homepage default") %}{% endcall %}
+    </fieldset>
+    {% call hint(f) %}{% endcall %}
+    {% elif f.ctl == "select" %}
+    <label class="field">{{ f.label }}
+      <select name="{{ f.name }}" class="select"{% call described(f) %}{% endcall %}>
+        <option value=""{% if f.value.is_empty() %} selected{% endif %}>Homepage default</option>
+        {%- for o in f.options %}
+        <option value="{{ o.0 }}"{% if f.value == o.0 %} selected{% endif %}>{{ o.1 }}</option>
+        {%- endfor %}
+        {%- if !f.has_option() %}
+        <option value="{{ f.value }}" selected>{{ f.value }}</option>
+        {%- endif %}
+      </select>
+    </label>
+    {% call hint(f) %}{% endcall %}
+    {% elif f.ctl == "number" %}
+    <label class="field">{{ f.label }}
+      <span class="with-suffix"><input type="text" name="{{ f.name }}" value="{{ f.value }}" inputmode="decimal" autocomplete="off"{% call described(f) %}{% endcall %}>{% if !f.hint.is_empty() %}<span class="suffix" id="hint-{{ f.name }}" aria-hidden="true">{{ f.hint }}</span>{% endif %}</span>
+    </label>
+    {% elif f.ctl == "icon" %}
+    <div class="field icon-field">
+      <label>{{ f.label }}
+        <span class="with-preview"><input type="text" name="{{ f.name }}" value="{{ f.value }}" data-icon-input autocomplete="off" spellcheck="false"{% call described(f) %}{% endcall %}><span class="tile" aria-hidden="true"><img alt="" data-icon-preview onerror="this.removeAttribute('src')"></span></span>
+      </label>
+    </div>
+    {% call hint(f) %}{% endcall %}
+    {% elif f.ctl == "textarea" %}
+    <label class="field">{{ f.label }}
+      <textarea name="{{ f.name }}" rows="3"{% call described(f) %}{% endcall %}>
+{{ f.value }}</textarea>
+    </label>
+    {% call hint(f) %}{% endcall %}
+    {% elif f.ctl == "list" %}
+    <div class="field list-field" role="group" aria-labelledby="label-{{ f.name }}"{% call described(f) %}{% endcall %}>
+      <span class="field-label" id="label-{{ f.name }}">{{ f.label }}</span>
+      <input type="hidden" name="{{ f.name }}" value="{{ f.value }}" class="list-value">
+      <div class="list-rows">{% for it in f.items %}{% call list_row(f.label, it) %}{% endcall %}{% endfor %}</div>
+      <template class="list-template">{% call list_row(f.label, "") %}{% endcall %}</template>
+      <button type="button" class="btn btn-quiet btn-sm list-add">{% call ic::plus() %}{% endcall %}<span>Add item</span></button>
+    </div>
+    {% call hint(f) %}{% endcall %}
+    {% elif f.ctl == "secret" %}
+    {% if let Some(sf) = f.secret %}{% call fm::secret(sf) %}{% endcall %}{% endif %}
+    {% if !f.hint.is_empty() %}<p class="hint">{{ f.hint }}</p>{% endif %}
+    {% elif f.ctl == "locked" %}
+    <div class="field locked-field">
+      <span class="field-label">{{ f.label }}</span>
+      <p class="locked-note">{% call ic::lock() %}{% endcall %}<span>Kept as is — edit it in Files. <a href="/files/widgets.yaml">Open widgets.yaml</a></span></p>
+    </div>
+    {% else %}
+    <label class="field">{{ f.label }}
+      <input type="text" name="{{ f.name }}" value="{{ f.value }}" autocomplete="off"{% call described(f) %}{% endcall %}>
+    </label>
+    {% call hint(f) %}{% endcall %}
+    {% endif %}
+    {% endfor %}
+  </section>
+{% endfor %}

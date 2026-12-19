@@ -1,0 +1,17 @@
+{#- Links into Homepage's docs.
+
+  {% import "_docs.html" as docs %}
+  {% call docs::link(crate::web::docs::url("/configs/services/"), "services") %}{% endcall %}
+
+  `attrs` is written as is (static text only), for example a data attribute
+  the page's script finds the link by. `text` is the visible label; give it
+  a topic ("Ping docs") where several links sit together. -#}
+{% import "_icons.html" as ic %}
+{%- macro link(url, topic, attrs = "", text = "Docs") -%}
+<a class="docs-link" href="{{ url }}" target="_blank" rel="noopener noreferrer" title="Homepage docs: {{ topic }} (opens in a new tab)" aria-label="Homepage docs: {{ topic }} (opens in a new tab)"{{ attrs|safe }}>{% call ic::book() %}{% endcall %}<span>{{ text }}</span></a>
+{%- endmacro -%}
+
+{#- The quiet line under a field that takes a secret or any value that may live in an environment variable. -#}
+{%- macro env_hint() -%}
+<p class="hint env-hint">Tip: write {% raw %}{{HOMEPAGE_VAR_NAME}}{% endraw %} to keep this value out of the file. {% call link(crate::web::docs::url(crate::web::docs::ENV_SECRETS), "environment variables") %}{% endcall %}</p>
+{%- endmacro -%}

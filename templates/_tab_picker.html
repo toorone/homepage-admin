@@ -1,5 +1,5 @@
-<fieldset class="field tab-picker">
-      <legend>Tab</legend>
+{% import "_docs.html" as docs %}<fieldset class="field tab-picker">
+      <legend>Tab {% call docs::link(crate::web::docs::url("/configs/settings/#tabs"), "tabs") %}{% endcall %}</legend>
       <ul class="check-list">
         <li><label><input type="radio" name="tab" value=""{% if tab.is_empty() %} checked{% endif %}><span class="check-name">Every tab</span><span class="check-aside">Not on a tab</span></label></li>
 {% for t in tab_options %}        <li><label><input type="radio" name="tab" value="{{ t }}"{% if t.as_str() == tab.as_str() %} checked{% endif %}><span class="check-name">{{ t }}</span></label></li>

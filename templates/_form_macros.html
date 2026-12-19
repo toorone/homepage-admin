@@ -1,4 +1,4 @@
-{% macro secret(f) %}
+{% import "_docs.html" as docs %}{% macro secret(f) %}
 <div class="field">
 <label>{{ f.label }}
 {% if !f.env.is_empty() %}
@@ -8,6 +8,7 @@
 {% endif %}
 </label>
 {% if f.has_value %}<label class="inline"><input type="checkbox" name="clear_{{ f.name }}"> Clear the stored value</label>{% endif %}
+{% call docs::env_hint() %}{% endcall %}
 </div>
 {% endmacro %}
 {% macro textf(f) %}

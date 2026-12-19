@@ -168,4 +168,22 @@ assert.strictEqual(body.children.filter((c) => c.className === 'drawer-backdrop'
   fireBody('closePanel', {}); flush();
   panel.querySelector = () => null; panel.querySelectorAll = () => [];
 }
+// A save that goes on to another panel (openPanel) loads it with no source
+// element, so htmx reports the body as the requester: the Add widget button
+// stays the focus target for when that form closes.
+{
+  trigger.connected = true; focused = null;
+  open();
+  const realAjax = global.htmx.ajax;
+  global.htmx.ajax = () => {
+    fireBody('htmx:beforeRequest', { detail: { elt: body, target: panel } });
+    panel.innerHTML = '\n<form class="edit-form">next</form>';
+    fireBody('htmx:afterSwap', { detail: { target: panel } });
+  };
+  fireBody('openPanel', { detail: '/widgets/edit?index=3' });
+  flush();
+  global.htmx.ajax = realAjax;
+  fireDoc('keydown', { key: 'Escape', target: body, defaultPrevented: false });
+  assert.strictEqual(focused, trigger, 'focus returns to the original trigger, not body');
+}
 console.log('drawer ok');

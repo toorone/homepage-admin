@@ -1,6 +1,7 @@
 /// The app's own version (from Cargo.toml).
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
+pub mod apply;
 pub mod config;
 pub mod healthcheck;
 pub mod kv;

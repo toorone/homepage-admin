@@ -1,8 +1,8 @@
 {% import "_icons.html" as ic %}{% import "_page.html" as page %}<div id="board" data-board="bookmarks" data-hash-bookmarks="{{ hash_bookmarks }}" data-hash-settings="{{ hash_settings }}" data-url-move="/bookmarks/move" data-url-reorder="/bookmarks/groups/reorder" data-url-tab="/bookmarks/groups/tab" data-url-tab-reorder="/tabs/reorder" data-url-new-item="/bookmarks/new" data-url-new-group="/bookmarks/groups/new" data-url-refresh="/bookmarks/board">
-{% call(part) page::header("Bookmarks") %}{% if part == "desc" %}{% if !groups.is_empty() %}<p class="sub">{{ total }} bookmark{% if total != 1 %}s{% endif %} in {{ groups.len() }} group{% if groups.len() != 1 %}s{% endif %}. Drag to reorder; changes go live on the next dashboard refresh.</p>{% endif %}{% else if part == "actions" %}<button type="button" class="btn btn-primary" data-act="new-group" data-parent="" data-prompt="Group name">{% call ic::plus() %}{% endcall %}<span>New group</span></button>{% endif %}{% endcall %}
+{% call(part) page::header("Bookmarks", docs_path = "/configs/bookmarks/", docs_topic = "bookmarks") %}{% if part == "desc" %}{% if !groups.is_empty() %}<p class="sub">{{ total }} bookmark{% if total != 1 %}s{% endif %} in {{ groups.len() }} group{% if groups.len() != 1 %}s{% endif %}. Drag to reorder; changes go live on the next dashboard refresh.</p>{% endif %}{% else if part == "actions" %}<button type="button" class="btn btn-primary" data-act="new-group" data-parent="" data-title="New group">{% call ic::plus() %}{% endcall %}<span>New group</span></button>{% endif %}{% endcall %}
 {% if !groups.is_empty() %}{% include "_tabbar.html" %}{% endif %}
 {% if groups.is_empty() %}
-{% call(part) page::empty("No bookmark groups yet", "Create a group, then add bookmarks to it. They appear on your dashboard as soon as it reloads.") %}{% if part == "icon" %}{% call ic::nav_bookmarks() %}{% endcall %}{% else if part == "action" %}<button type="button" class="btn btn-primary" data-act="new-group" data-parent="" data-prompt="Group name">{% call ic::plus() %}{% endcall %}<span>New group</span></button>{% endif %}{% endcall %}
+{% call(part) page::empty("No bookmark groups yet", "Create a group, then add bookmarks to it. They appear on your dashboard as soon as it reloads.") %}{% if part == "icon" %}{% call ic::nav_bookmarks() %}{% endcall %}{% else if part == "action" %}<button type="button" class="btn btn-primary" data-act="new-group" data-parent="" data-title="New group">{% call ic::plus() %}{% endcall %}<span>New group</span></button>{% endif %}{% endcall %}
 {% endif %}
 <div class="groups" data-parent="">
 {% for g in groups %}
@@ -31,7 +31,7 @@
     </li>
 {% endfor %}
   </ul>
-  <button type="button" class="add-service" data-act="new-service" data-parent="{{ g.path }}" data-prompt="Bookmark name">{% call ic::plus() %}{% endcall %}<span>Add bookmark</span></button>
+  <button type="button" class="add-service" data-act="new-service" data-parent="{{ g.path }}" data-title="New bookmark in “{{ g.name }}”">{% call ic::plus() %}{% endcall %}<span>Add bookmark</span></button>
 </section>
 {% endfor %}
 </div>

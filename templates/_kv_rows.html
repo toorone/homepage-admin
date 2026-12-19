@@ -1,25 +1,61 @@
-{% macro row(prefix, r) %}
-<div class="kv-row">
+{% import "_docs.html" as docs %}
+{#- The field list. Each row posts <prefix>_orig, _key, _type and _value, one of
+  each, in order (see form::apply_rows). A plain row's type is a radiogroup of
+  icon buttons writing the hidden _type; its value control depends on `shape`,
+  but the posted value is always the textarea, which keeps the stored display
+  until the switch or the sub-rows are used (app.js writes it then). Sub-row
+  inputs have no name: they are never posted themselves. -#}
+{% macro type_icon(t) %}<svg class="i" viewBox="0 0 24 24" aria-hidden="true">{% if t == "auto" %}<path d="M12 3.5 13.8 9l5.7 1.5-5.7 1.6L12 17.5l-1.8-5.4-5.7-1.6L10.2 9 12 3.5Z"/><path d="M18.5 16.5v4M16.5 18.5h4"/>{% elif t == "string" %}<path d="M5 6.5V5h14v1.5M12 5v14M9.5 19h5"/>{% elif t == "number" %}<path d="M10 4 8 20M16 4l-2 16M4.5 9h15M4 15h15"/>{% elif t == "boolean" %}<rect x="2.5" y="7" width="19" height="10" rx="5"/><circle cx="16.5" cy="12" r="2.5"/>{% elif t == "list" %}<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r=".6"/><circle cx="4.5" cy="12" r=".6"/><circle cx="4.5" cy="18" r=".6"/>{% else %}<path d="M8 4H7a2 2 0 0 0-2 2v4l-2 2 2 2v4a2 2 0 0 0 2 2h1M16 4h1a2 2 0 0 1 2 2v4l2 2-2 2v4a2 2 0 0 1-2 2h-1"/>{% endif %}</svg>{% endmacro %}
+{% macro within(field) %}{% if !field.is_empty() %} in {{ field }}{% endif %}{% endmacro %}
+{% macro value_of(field) %}{% if field.is_empty() %}Value{% else %}Value of {{ field }}{% endif %}{% endmacro %}
+{% macro type_toggle(r) %}<div class="kv-types" role="radiogroup" aria-label="Value type">{% for o in r.opts %}<button type="button" role="radio" aria-checked="{% if o.sel %}true{% else %}false{% endif %}" data-type="{{ o.v }}" title="{{ o.title() }}" aria-label="{{ o.title() }}" tabindex="{% if o.sel %}0{% else %}-1{% endif %}">{% call type_icon(o.v) %}{% endcall %}</button>{% endfor %}</div>{% endmacro %}
+{% macro sub_radio(cur, t, label) %}<button type="button" role="radio" aria-checked="{% if cur == t %}true{% else %}false{% endif %}" data-type="{{ t }}" title="{{ label }}" aria-label="{{ label }}" tabindex="{% if cur == t %}0{% else %}-1{% endif %}">{% call type_icon(t) %}{% endcall %}</button>{% endmacro %}
+{% macro sub(s, field) %}
+<div class="kv-sub"{% if s.null %} data-null{% endif %}>
+  <input type="text" class="kv-sub-key" value="{{ s.key }}" placeholder="Name" autocomplete="off" aria-label="Item name{% call within(field) %}{% endcall %}">
+  <div class="kv-types kv-sub-types" role="radiogroup" aria-label="Item type{% call within(field) %}{% endcall %}">{% call sub_radio(s.ty, "string", "Text") %}{% endcall %}{% call sub_radio(s.ty, "number", "Number") %}{% endcall %}{% call sub_radio(s.ty, "boolean", "Yes/No") %}{% endcall %}</div>
+  <input type="text" class="kv-sub-value" value="{% if s.ty != "boolean" %}{{ s.value }}{% endif %}" placeholder="Value" autocomplete="off" aria-label="Item value{% call within(field) %}{% endcall %}"{% if s.ty == "boolean" %} hidden{% endif %}>
+  <button type="button" role="switch" aria-checked="{% if s.value == "true" %}true{% else %}false{% endif %}" class="switch kv-sub-switch" aria-label="Item value{% call within(field) %}{% endcall %}"{% if s.ty != "boolean" %} hidden{% endif %}><span class="switch-track" aria-hidden="true"></span><span class="switch-text" aria-hidden="true"></span></button>
+  <button type="button" class="icon-btn kv-sub-del" title="Remove this item" aria-label="Remove this item{% call within(field) %}{% endcall %}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+</div>
+{% endmacro %}
+{% macro row(prefix, r, blank_sub) %}
+<div class="kv-row kv-card" data-shape="{{ r.shape }}" data-mode="{{ r.mode }}">
   <input type="hidden" name="{{ prefix }}_orig" value="{{ r.key }}">
   <input type="text" class="kv-key" name="{{ prefix }}_key" value="{{ r.key }}" placeholder="Field name" autocomplete="off" aria-label="Field name">
 {% if r.mode == "keep" %}
   <input type="hidden" name="{{ prefix }}_type" value="keep">
-  <input type="text" class="kv-value" name="{{ prefix }}_value" value="" readonly placeholder="contains secrets, kept as is">
+  <div class="kv-val">
+    <input type="text" class="kv-value" name="{{ prefix }}_value" value="" readonly placeholder="contains secrets, kept as is" aria-label="{% call value_of(r.key) %}{% endcall %}">
+  </div>
 {% else %}
-  <select class="kv-type" name="{{ prefix }}_type" aria-label="Value type">{% for o in r.opts %}<option value="{{ o.v }}"{% if o.sel %} selected{% endif %}>{{ o.v }}</option>{% endfor %}</select>
+  {% call type_toggle(r) %}{% endcall %}
+  <input type="hidden" name="{{ prefix }}_type" value="{{ r.ty() }}" class="kv-type-value">
+  <div class="kv-val">
 {% if r.mode == "secret" %}
-  <input type="password" class="kv-value" name="{{ prefix }}_value" value="" placeholder="unchanged" autocomplete="new-password">
+    <input type="password" class="kv-value" name="{{ prefix }}_value" value="" placeholder="unchanged" autocomplete="new-password" aria-label="{% call value_of(r.key) %}{% endcall %}">
+{% elif r.mode == "env" %}
+    <textarea class="kv-value" name="{{ prefix }}_value" rows="1" placeholder="Value" aria-label="{% call value_of(r.key) %}{% endcall %}">{{ r.value }}</textarea>
+    <span class="badge">from environment</span>{% call docs::env_hint() %}{% endcall %}
 {% else %}
-  <textarea class="kv-value" name="{{ prefix }}_value" rows="1" placeholder="Value">{{ r.value }}</textarea>{% if r.mode == "env" %} <span class="badge">from environment</span>{% endif %}
+{% if r.shape == "yaml" %}    <span class="kv-code-label" aria-hidden="true">YAML</span>
+{% endif %}    <textarea class="kv-value{% if r.shape == "yaml" %} code{% endif %}" name="{{ prefix }}_value" rows="{% if r.shape == "yaml" %}4{% else %}1{% endif %}" placeholder="Value" aria-label="{% if r.shape == "yaml" %}YAML{% if !r.key.is_empty() %} of {{ r.key }}{% endif %}{% else %}{% call value_of(r.key) %}{% endcall %}{% endif %}"{% if r.shape == "yaml" %} data-code spellcheck="false"{% endif %}{% if r.shape == "bool" || r.shape == "list" || r.shape == "map" %} hidden{% endif %}>{{ r.value }}</textarea>
+    <button type="button" role="switch" aria-checked="{% if r.shape == "bool" && r.value == "true" %}true{% else %}false{% endif %}" class="switch kv-switch" aria-label="{% call value_of(r.key) %}{% endcall %}"{% if r.shape != "bool" %} hidden{% endif %}><span class="switch-track" aria-hidden="true"></span><span class="switch-text" aria-hidden="true"></span></button>
+    <div class="kv-subs" data-kind="{% if r.shape == "map" %}map{% else %}list{% endif %}"{% if r.shape != "list" && r.shape != "map" %} hidden{% endif %}>
+      <div class="kv-sub-rows">{% for s in r.sub %}{% call sub(s, r.key) %}{% endcall %}{% endfor %}</div>
+      <template class="kv-sub-template">{% call sub(blank_sub, r.key) %}{% endcall %}</template>
+      <button type="button" class="btn btn-quiet btn-sm kv-sub-add"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add item</span></button>
+    </div>
 {% endif %}
+  </div>
 {% endif %}
   <button type="button" class="icon-btn kv-del" title="Remove this field" aria-label="Remove this field"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 </div>
 {% endmacro %}
 <div class="kv" data-prefix="{{ prefix }}">
   <div class="kv-rows">
-{% for r in rows %}{% call row(prefix, r) %}{% endcall %}{% endfor %}
+{% for r in rows %}{% call row(prefix, r, blank_sub) %}{% endcall %}{% endfor %}
   </div>
-  <template class="kv-template">{% call row(prefix, blank) %}{% endcall %}</template>
+  <template class="kv-template">{% call row(prefix, blank, blank_sub) %}{% endcall %}</template>
   <button type="button" class="btn btn-quiet btn-sm kv-add"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add field</span></button>
 </div>
